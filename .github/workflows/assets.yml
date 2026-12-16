@@ -20,7 +20,7 @@ jobs:
   # each Inertia layer is laid out as a project receives it, on top of the images of the starter that its pages load,
   # and built with the npm packages of its own package.json; this repository has no package.json of its own.
   inertia-react:
-    uses: yii2-framework/actions/.github/workflows/assets.yml@1a1132f393d2572abaf9cc1fe75c5c86fce8c211 # v2.0.8
+    uses: yii2-framework/actions/.github/workflows/assets.yml@613aac3ef696089ef37d75efe53132de2436daf9 # v2.0.9
     with:
       cache: ""
       commands: |
@@ -39,7 +39,7 @@ jobs:
       php-version: "8.4"
 
   inertia-vue:
-    uses: yii2-framework/actions/.github/workflows/assets.yml@1a1132f393d2572abaf9cc1fe75c5c86fce8c211 # v2.0.8
+    uses: yii2-framework/actions/.github/workflows/assets.yml@613aac3ef696089ef37d75efe53132de2436daf9 # v2.0.9
     with:
       cache: ""
       commands: |
