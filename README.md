@@ -71,11 +71,11 @@ The `inertia-react` and `inertia-vue` layers share one renderer and one glue cla
 
 ## Quick start
 
-Start from an application created with `yii2-framework/starter`, which brings `php-forge/scaffold` `^0.6`, then add a
+Start from an application created with `yii2-framework/starter`, which brings `php-forge/scaffold` `^0.7.2`, then add a
 layer, `bootstrap`, `inertia-react` or `inertia-vue`:
 
 ```bash
-composer require yii2-framework/starter-frontend:^0.1@dev
+composer require yii2-framework/starter-frontend:^0.1
 vendor/bin/scaffold add yii2-framework/starter-frontend --layer=bootstrap          # shows the plan
 vendor/bin/scaffold add yii2-framework/starter-frontend --layer=bootstrap --yes    # applies it and writes the files
 composer update

@@ -67,7 +67,7 @@ final class ScaffoldManifestTest extends TestCase
                         static fn(FileMapping $mapping): bool => str_starts_with($mapping->source, self::SHARED),
                     ),
                 ),
-                array_keys((array) self::loader()->contributions($manifest, self::root(), 'bootstrap')),
+                array_keys((array) self::loader()->contributions($manifest, self::root(), ['bootstrap'])),
             ],
             'The bootstrap layer must ship no shared Inertia file and contribute no script.',
         );
@@ -91,7 +91,7 @@ final class ScaffoldManifestTest extends TestCase
     #[DataProviderExternal(InertiaLayerProvider::class, 'names')]
     public function testInertiaLayerContributesItsRequirementsAndTheBuildScript(string $layer): void
     {
-        $contributions = self::loader()->contributions(self::manifest($layer), self::root(), $layer);
+        $contributions = self::loader()->contributions(self::manifest($layer), self::root(), [$layer]);
 
         self::assertSame(
             <<<JSON
@@ -202,7 +202,7 @@ final class ScaffoldManifestTest extends TestCase
      */
     private static function manifest(string $layer): ProviderManifest
     {
-        return self::loader()->manifestFromPath(self::PACKAGE, self::root(), $layer);
+        return self::loader()->manifestFromPath(self::PACKAGE, self::root(), [$layer]);
     }
 
     private static function root(): string

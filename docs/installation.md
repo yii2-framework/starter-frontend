@@ -11,9 +11,9 @@ This guide adds the `bootstrap` layer of `yii2-framework/starter-frontend` to an
 
 ## Requirements
 
-- An application built from `yii2-framework/starter`, which requires [`php-forge/scaffold`][scaffold] `^0.6`: from that
-  version `remove` takes back what `add` wrote into `composer.json`. An application created with an older starter gets
-  it with `composer update yii2-framework/starter php-forge/scaffold`.
+- An application built from `yii2-framework/starter`, which requires [`php-forge/scaffold`][scaffold] `^0.7.2`: its
+  `remove` takes back what `add` wrote into `composer.json`. An application created with an older starter gets it with
+  `composer update yii2-framework/starter php-forge/scaffold`.
 - PHP `8.3` or later. On PHP 8.6 add `--ignore-platform-req=php` to the Composer commands until `ezyang/htmlpurifier`, a
   requirement of Yii 22.0, allows it.
 - `npm` on the path: [`php-forge/foxy`][foxy] uses it to install Bootstrap 6 and the fonts. The Inertia layers also need
@@ -22,7 +22,7 @@ This guide adds the `bootstrap` layer of `yii2-framework/starter-frontend` to an
 ## 1. Require the package
 
 ```bash
-composer require yii2-framework/starter-frontend:^0.1@dev
+composer require yii2-framework/starter-frontend:^0.1
 ```
 
 The package requires only the starter and Yii. What a layer needs comes with the layer in the next step, so nothing
@@ -117,7 +117,7 @@ This package was named `yii2-framework/starter-bootstrap` before it shipped laye
 `bootstrap` layer with:
 
 ```bash
-composer require yii2-framework/starter-frontend:^0.1@dev
+composer require yii2-framework/starter-frontend:^0.1
 vendor/bin/scaffold remove yii2-framework/starter-bootstrap --yes
 vendor/bin/scaffold add yii2-framework/starter-frontend --layer=bootstrap --yes
 composer remove yii2-framework/starter-bootstrap

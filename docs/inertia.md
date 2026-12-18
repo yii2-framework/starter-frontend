@@ -15,7 +15,7 @@ them, or the `bootstrap` layer, never two.
 ## Add a layer
 
 ```bash
-composer require yii2-framework/starter-frontend:^0.1@dev
+composer require yii2-framework/starter-frontend:^0.1
 vendor/bin/scaffold add yii2-framework/starter-frontend --layer=inertia-react --yes    # or --layer=inertia-vue
 composer update
 php yii migrate
