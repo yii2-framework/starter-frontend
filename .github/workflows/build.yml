@@ -22,5 +22,7 @@ jobs:
       # intl is required by yii2-extensions/debug, which the starter requires; pdo_sqlite backs the test database.
       extensions: intl, pdo_sqlite, sodium
       ignore-platform-reqs-php-version: "[8.6]"
+      # PCOV instruments only `lib/` by default; measure `layers/` too, as `phpunit.xml.dist` lists it.
+      php-ini-values: date.timezone='UTC', pcov.directory=., pcov.exclude=~vendor~
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
