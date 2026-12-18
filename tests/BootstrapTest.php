@@ -25,6 +25,24 @@ use function sys_get_temp_dir;
 #[CoversClass(Bootstrap::class)]
 final class BootstrapTest extends TestCase
 {
+    public function testAliasTheConfigurationRemovesIsSetToTheNodeModulesDirectory(): void
+    {
+        $app = $this->webApplication(['aliases' => ['@npm' => null]]);
+
+        self::assertFalse(
+            Yii::getAlias('@npm', false),
+            "The alias must be unset before 'bootstrap()' runs.",
+        );
+
+        (new Bootstrap())->bootstrap($app);
+
+        self::assertSame(
+            self::path($app->getBasePath() . '/node_modules'),
+            self::npmAlias(),
+            "The alias must point to 'node_modules' in the base path.",
+        );
+    }
+
     public function testConsoleApplicationGetsTheAliasAndTheClientScriptsButNoAssetManager(): void
     {
         $app = new ConsoleApplication(['id' => 'console', 'basePath' => sys_get_temp_dir()]);
