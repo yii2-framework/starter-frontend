@@ -23,7 +23,7 @@
             "composer": {
                 "require": {
                     "php-forge/foxy": "^0.4",
-                    "yii2-extensions/bootstrap6": "^0.1",
+                    "yii2-extensions/bootstrap6": "^0.2",
                     "yiisoft/yii2-jquery": "^1.0@dev"
                 },
                 "config": {
