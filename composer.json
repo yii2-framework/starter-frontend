@@ -40,7 +40,7 @@
         "phpstan/phpstan-phpunit": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.0.3",
         "phpunit/phpunit": "^12.5",
-        "yii2-extensions/bootstrap6": "^0.1",
+        "yii2-extensions/bootstrap6": "^0.2",
         "yii2-extensions/inertia": "^0.6",
         "yii2-extensions/phpstan": "^0.6",
         "yii2-extensions/psr-bridge": "^0.5",
