@@ -87,6 +87,7 @@ A component the application configures itself is left as it is.
 
 | Shared prop      | Value                                                                                                     |
 | ---------------- | --------------------------------------------------------------------------------------------------------- |
+| `accountRoutes`  | The `index`, `login`, `logout` and `signup` routes, as `Navigation::accountRoutes()` returns them.        |
 | `appName`        | `Yii::$app->name`.                                                                                        |
 | `auth`           | `isGuest`, and `user` with the `id`, `username` and `email` of the signed-in identity, never the record.  |
 | `canAccessDebug` | Whether the `allowedIPs` and `allowedHosts` of the debugger accept the visitor.                           |
@@ -95,6 +96,10 @@ A component the application configures itself is left as it is.
 
 Flash messages arrive in the top-level `flash` field of the page, not in its props, and validation errors in
 `props.errors`; the actions of the starter already set both.
+
+The navigation and the home page link to the routes of `accountRoutes` with plain anchors, and the sign-out button is a
+plain form with the CSRF token, not an Inertia visit. A layer can therefore replace the account pages with HTML pages of
+another module: an Inertia visit would show such a page in the error dialog of the client.
 
 ## Pages
 
@@ -117,6 +122,7 @@ The request class of Yii stays as it is: the `yii\inertia\web\Request` class the
 worker runtimes of `yii2-extensions/psr-bridge`. Instead the client sends the token in the `X-CSRF-Token` header Yii
 reads. It takes the token from the `csrf-token` meta tag of the first page, and from the `csrfToken` shared prop of
 every page after it, because Yii issues a new token when the visitor signs in and the meta tag is not loaded again.
+The sign-out form sends the same token in the field that the `csrf-param` meta tag names.
 
 ## Debugger
 

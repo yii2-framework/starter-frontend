@@ -42,7 +42,7 @@
         "phpunit/phpunit": "^12.5",
         "yii2-extensions/bootstrap6": "^0.2",
         "yii2-extensions/inertia": "^0.6",
-        "yii2-extensions/phpstan": "^0.6",
+        "yii2-extensions/phpstan": "^0.7",
         "yii2-extensions/psr-bridge": "^0.5",
         "yii2-extensions/skill": "^0.1",
         "yiisoft/yii2-jquery": "^1.0@dev"
@@ -56,7 +56,8 @@
         "psr-4": {
             "app\\": [
                 "layers/bootstrap/src",
-                "layers/inertia/src"
+                "layers/inertia/src",
+                "vendor/yii2-framework/starter/src"
             ],
             "yii2\\framework\\starter\\frontend\\tests\\": "tests"
         }

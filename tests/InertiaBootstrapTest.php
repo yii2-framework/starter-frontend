@@ -6,7 +6,7 @@ namespace yii2\framework\starter\frontend\tests;
 
 use app\migrations\M260330000000CreateUserTable;
 use app\usecases\shared\user\User;
-use app\usecases\shared\view\Navigation;
+use app\usecases\shared\view\{AccountRoutes, Navigation};
 use Closure;
 use PHPForge\Vite\Configuration\{DevelopmentConfiguration, ProductionConfiguration};
 use PHPForge\Vite\Vite;
@@ -21,8 +21,9 @@ use yii\debug\Module as DebugModule;
 use yii\di\Container;
 use yii\helpers\FileHelper;
 use yii\inertia\Manager;
-use yii\web\{Application as WebApplication, IdentityInterface};
+use yii\web\Application as WebApplication;
 use yii2\framework\starter\frontend\inertia\{Bootstrap, ReactRefreshPreambleProvider};
+use yii2\framework\starter\frontend\tests\support\NamelessIdentity;
 
 use function array_keys;
 use function array_map;
@@ -62,6 +63,24 @@ final class InertiaBootstrapTest extends TestCase
      */
     private array $server = [];
     private string $webroot = '';
+
+    public function testAccountRoutesFollowTheContainer(): void
+    {
+        $app = $this->bootstrapped();
+
+        Yii::$container->set(AccountRoutes::class, ['login' => '/account/login', 'logout' => '/account/logout']);
+
+        self::assertSame(
+            [
+                'index' => '/user/index',
+                'login' => '/account/login',
+                'logout' => '/account/logout',
+                'signup' => '/user/signup',
+            ],
+            self::resolve($this->sharedProps($app), 'accountRoutes'),
+            'The routes a layer declares should replace the ones of the starter.',
+        );
+    }
 
     public function testBlankHotFileKeepsTheBuild(): void
     {
@@ -157,7 +176,13 @@ final class InertiaBootstrapTest extends TestCase
 
         self::assertSame(
             [
-                ['appName', 'auth', 'canAccessDebug', 'csrfToken', 'navigation'],
+                ['accountRoutes', 'appName', 'auth', 'canAccessDebug', 'csrfToken', 'navigation'],
+                [
+                    'index' => '/user/index',
+                    'login' => '/user/login',
+                    'logout' => '/user/logout',
+                    'signup' => '/user/signup',
+                ],
                 'Lab',
                 ['isGuest' => true, 'user' => null],
                 false,
@@ -166,13 +191,14 @@ final class InertiaBootstrapTest extends TestCase
             ],
             [
                 self::sortedKeys($props),
+                self::resolve($props, 'accountRoutes'),
                 self::resolve($props, 'appName'),
                 self::resolve($props, 'auth'),
                 self::resolve($props, 'canAccessDebug'),
                 self::resolve($props, 'csrfToken'),
                 self::resolve($props, 'navigation'),
             ],
-            'A guest should get the application name, no user, no debugger, the token and the guest entries.',
+            'A guest should get the account routes, the application name, no user, no debugger, the token and the guest entries.',
         );
     }
 
@@ -180,34 +206,7 @@ final class InertiaBootstrapTest extends TestCase
     {
         $app = $this->bootstrapped();
 
-        $app->getUser()->setIdentity(
-            new class implements IdentityInterface {
-                public static function findIdentity($id): IdentityInterface|null
-                {
-                    return null;
-                }
-
-                public static function findIdentityByAccessToken($token, $type = null): IdentityInterface|null
-                {
-                    return null;
-                }
-
-                public function getAuthKey(): string|null
-                {
-                    return null;
-                }
-
-                public function getId(): int
-                {
-                    return 7;
-                }
-
-                public function validateAuthKey($authKey): bool
-                {
-                    return false;
-                }
-            },
-        );
+        $app->getUser()->setIdentity(new NamelessIdentity(7));
 
         self::assertSame(
             ['isGuest' => false, 'user' => ['id' => 7]],

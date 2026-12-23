@@ -138,31 +138,40 @@ const debugDemo = {
     inertia: false,
 };
 
-const resolveAccountDemo = (auth, navigation) => {
+// the account pages may be plain HTML pages of another module, so their links are not Inertia visits.
+const resolveAccountDemo = (auth, navigation, accountRoutes) => {
     if (auth.isGuest) {
         return {
-            href: "/user/signup",
+            href: accountRoutes.signup,
             label: "Create an account",
+            inertia: false,
         };
     }
 
-    if (navigation.some((item) => item.route === "/user/index")) {
+    if (navigation.some((item) => item.route === accountRoutes.index)) {
         return {
-            href: "/user/index",
+            href: accountRoutes.index,
             label: "Open user console",
+            inertia: false,
         };
     }
 
     return {
         href: "/site/about",
         label: "Read the project overview",
+        inertia: true,
     };
 };
 
 export default function Index({ protocolFeed, runtime }) {
     const { props, url } = usePage();
     const [refreshing, setRefreshing] = useState(false);
-    const accountDemo = resolveAccountDemo(props.auth, props.navigation);
+    const accountDemo = resolveAccountDemo(
+        props.auth,
+        props.navigation,
+        props.accountRoutes,
+    );
+    const AccountLink = accountDemo.inertia ? Link : "a";
     const demos = [
         {
             eyebrow: "Identity",
@@ -171,7 +180,7 @@ export default function Index({ protocolFeed, runtime }) {
                 "Follow server-side validation through signup, verification, login, and password recovery.",
             href: accountDemo.href,
             label: accountDemo.label,
-            inertia: true,
+            inertia: accountDemo.inertia,
         },
         ...(props.canAccessDebug ? [debugDemo] : []),
         {
@@ -238,13 +247,13 @@ export default function Index({ protocolFeed, runtime }) {
                             >
                                 Explore 22.0
                             </a>
-                            <Link
+                            <AccountLink
                                 className="release-button release-button--quiet"
                                 href={accountDemo.href}
-                                prefetch
+                                prefetch={accountDemo.inertia || undefined}
                             >
                                 Run the application
-                            </Link>
+                            </AccountLink>
                         </div>
 
                         <p className="release-note">

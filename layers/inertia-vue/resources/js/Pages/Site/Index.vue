@@ -36,24 +36,32 @@ const debugDemo = {
     inertia: false,
 };
 
+// the account pages may be plain HTML pages of another module, so their links are not Inertia visits.
 const accountDemo = computed(() => {
+    const { accountRoutes } = page.props;
+
     if (page.props.auth.isGuest) {
         return {
-            href: "/user/signup",
+            href: accountRoutes.signup,
             label: "Create an account",
+            inertia: false,
         };
     }
 
-    if (page.props.navigation.some((item) => item.route === "/user/index")) {
+    if (
+        page.props.navigation.some((item) => item.route === accountRoutes.index)
+    ) {
         return {
-            href: "/user/index",
+            href: accountRoutes.index,
             label: "Open user console",
+            inertia: false,
         };
     }
 
     return {
         href: "/site/about",
         label: "Read the project overview",
+        inertia: true,
     };
 });
 
@@ -182,7 +190,7 @@ const demos = computed(() => [
             "Follow server-side validation through signup, verification, login, and password recovery.",
         href: accountDemo.value.href,
         label: accountDemo.value.label,
-        inertia: true,
+        inertia: accountDemo.value.inertia,
     },
     ...(page.props.canAccessDebug ? [debugDemo] : []),
     {
@@ -249,13 +257,14 @@ const replayRequest = () => {
                     >
                         Explore 22.0
                     </a>
-                    <Link
+                    <component
+                        :is="accountDemo.inertia ? Link : 'a'"
                         class="release-button release-button--quiet"
                         :href="accountDemo.href"
-                        prefetch
+                        :prefetch="accountDemo.inertia || undefined"
                     >
                         Run the application
-                    </Link>
+                    </component>
                 </div>
 
                 <p class="release-note">

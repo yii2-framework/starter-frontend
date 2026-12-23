@@ -1,4 +1,16 @@
 /**
+ * Returns the name of the form field Yii reads the CSRF token from, which `Html::csrfMetaTags()` writes in the
+ * `csrf-param` meta tag. A plain HTML form sends the token in it, because it cannot send the `X-CSRF-Token` header.
+ *
+ * @returns {string|undefined} The name, or `undefined` when the page has no such tag.
+ */
+export function csrfParam() {
+  return document
+    .querySelector('meta[name="csrf-param"]')
+    ?.getAttribute("content");
+}
+
+/**
  * Sends the CSRF token of Yii in the `X-CSRF-Token` header of every request Inertia makes to the application.
  *
  * Yii checks the token of every request that changes data. The first page carries it in the `csrf-token` meta tag that

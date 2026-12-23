@@ -193,6 +193,8 @@ final readonly class Bootstrap implements BootstrapInterface
     /**
      * Returns the props every page receives, each resolved when a page is rendered.
      *
+     * - `accountRoutes`: the `index`, `login`, `logout` and `signup` routes of the account pages, as
+     *   `Navigation::accountRoutes()` of the starter returns them;
      * - `appName`: the application name;
      * - `auth`: whether the visitor is a guest, and {@see IDENTITY_FIELDS} of the signed-in identity;
      * - `canAccessDebug`: whether the debugger accepts the visitor;
@@ -205,6 +207,16 @@ final readonly class Bootstrap implements BootstrapInterface
     private static function sharedProps(Application $app): array
     {
         return [
+            'accountRoutes' => static function (): array {
+                $routes = Navigation::accountRoutes();
+
+                return [
+                    'index' => $routes->index,
+                    'login' => $routes->login,
+                    'logout' => $routes->logout,
+                    'signup' => $routes->signup,
+                ];
+            },
             'appName' => static fn(): string => $app->name,
             'auth' => static function () use ($app): array {
                 $identity = $app->getUser()->getIdentity();

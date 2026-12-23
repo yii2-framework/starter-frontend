@@ -131,6 +131,30 @@ final class InertiaWorkerTest extends InertiaTestCase
         );
     }
 
+    public function testSignOutFormSendsTheTokenInTheBody(): void
+    {
+        $token = $this->token('first', '/user/login');
+
+        $this->handle(
+            'first',
+            'POST',
+            '/user/login',
+            ['LoginForm' => ['username' => 'admin', 'password' => 'admin', 'rememberMe' => false]],
+            ['X-CSRF-Token' => $token],
+        );
+
+        $body = ['_csrf' => $this->token('first', '/')];
+
+        // the form is not an Inertia visit, so its answer is a redirect the browser follows.
+        $signOut = $this->handle('first', 'POST', '/user/logout', $body, inertia: false)->getStatusCode();
+
+        self::assertSame(
+            [302, true],
+            [$signOut, self::at($this->page('first', '/'), 'props.auth.isGuest')],
+            'The token of the page should be accepted as a form field and the visitor signed out.',
+        );
+    }
+
     public function testVersionAndDevelopmentServerFollowTheFilesBetweenRequests(): void
     {
         $built = self::at($this->page('first', '/'), 'version');

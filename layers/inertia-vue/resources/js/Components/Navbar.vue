@@ -1,6 +1,7 @@
 <script setup>
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { Link, usePage } from "@inertiajs/vue3";
+import { csrfParam } from "../csrf.js";
 import { useTheme } from "../composables/useTheme.js";
 import ThemeToggle from "./ThemeToggle.vue";
 
@@ -8,9 +9,13 @@ const page = usePage();
 const open = ref(false);
 const { theme, toggleTheme } = useTheme();
 
-// the entry the guest is invited to follow first; the server decides which entries the visitor gets in the
-// `navigation` shared prop, from `Navigation::items()` of the starter.
-const primaryRoute = "/user/signup";
+// the server decides which entries the visitor gets in the `navigation` shared prop, from `Navigation::items()` of the
+// starter, and which routes are the account pages in `accountRoutes`.
+const accountRoutes = computed(() => page.props.accountRoutes);
+
+// the account pages may be plain HTML pages of another module, which an Inertia visit shows in its error dialog, so
+// their entries load the page in full.
+const isAccount = (route) => Object.values(accountRoutes.value).includes(route);
 
 const landingLinks = [
     { href: "/#new-in-22", label: "What’s new" },
@@ -80,37 +85,44 @@ const closeMenu = () => {
 
                     <ThemeToggle :theme="theme" @toggle="toggleTheme" />
 
-                    <Link
+                    <component
+                        :is="isAccount(item.route) ? 'a' : Link"
                         v-for="item in page.props.navigation"
                         :key="item.route"
                         :href="item.route"
-                        prefetch
+                        :prefetch="!isAccount(item.route) || undefined"
                         :aria-current="
                             isActive(item.route) ? 'page' : undefined
                         "
                         :class="
-                            item.route === primaryRoute
+                            item.route === accountRoutes.signup
                                 ? 'site-nav__primary'
                                 : 'site-nav__account'
                         "
                     >
                         {{ item.label }}
-                    </Link>
+                    </component>
                     <span
-                        v-if="!page.props.auth.isGuest"
+                        v-if="page.props.auth.user?.username"
                         class="site-nav__link"
                     >
-                        {{ page.props.auth.user?.username }}
+                        {{ page.props.auth.user.username }}
                     </span>
-                    <Link
+                    <form
                         v-if="!page.props.auth.isGuest"
-                        href="/user/logout"
+                        :action="accountRoutes.logout"
                         method="post"
-                        as="button"
-                        class="site-nav__primary"
+                        class="contents"
                     >
-                        Sign out
-                    </Link>
+                        <input
+                            type="hidden"
+                            :name="csrfParam()"
+                            :value="page.props.csrfToken"
+                        />
+                        <button type="submit" class="site-nav__primary">
+                            Sign out
+                        </button>
+                    </form>
                 </div>
 
                 <div class="site-nav__mobile-actions">
@@ -155,31 +167,37 @@ const closeMenu = () => {
                 >
                     Upgrade guide
                 </a>
-                <Link
+                <component
+                    :is="isAccount(item.route) ? 'a' : Link"
                     v-for="item in page.props.navigation"
                     :key="item.route"
                     :href="item.route"
-                    prefetch
+                    :prefetch="!isAccount(item.route) || undefined"
                     :aria-current="isActive(item.route) ? 'page' : undefined"
                     :class="
-                        item.route === primaryRoute
+                        item.route === accountRoutes.signup
                             ? 'site-nav__mobile-primary'
                             : undefined
                     "
                     @click="closeMenu"
                 >
                     {{ item.label }}
-                </Link>
-                <Link
+                </component>
+                <form
                     v-if="!page.props.auth.isGuest"
-                    href="/user/logout"
+                    :action="accountRoutes.logout"
                     method="post"
-                    as="button"
-                    class="site-nav__mobile-logout"
-                    @click="closeMenu"
+                    class="contents"
                 >
-                    Sign out
-                </Link>
+                    <input
+                        type="hidden"
+                        :name="csrfParam()"
+                        :value="page.props.csrfToken"
+                    />
+                    <button type="submit" class="site-nav__mobile-logout">
+                        Sign out
+                    </button>
+                </form>
             </div>
         </nav>
     </header>

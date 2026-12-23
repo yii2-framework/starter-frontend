@@ -31,7 +31,15 @@ abstract class InertiaPagesTestCase extends InertiaTestCase
     /**
      * Shared props every page carries.
      */
-    private const array SHARED_PROPS = ['appName', 'auth', 'canAccessDebug', 'csrfToken', 'errors', 'navigation'];
+    private const array SHARED_PROPS = [
+        'accountRoutes',
+        'appName',
+        'auth',
+        'canAccessDebug',
+        'csrfToken',
+        'errors',
+        'navigation',
+    ];
 
     public function testAdministratorGetsTheUsersPageAndTheUsersEntry(): void
     {

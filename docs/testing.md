@@ -14,8 +14,8 @@ composer check-dependencies
 composer mutation-static  # Infection with PHPStan
 ```
 
-The suite needs a starter whose `config/web.php` reads the `config/bootstrap/` extension point, and whose `ErrorAction`
-hands `AJAX` requests to the bound renderer.
+The suite needs a starter whose `config/web.php` reads the `config/bootstrap/` extension point, whose `ErrorAction`
+hands `AJAX` requests to the bound renderer, and whose `Navigation` has `accountRoutes()`.
 
 PCOV instruments only `lib/` by default, so line coverage of the layers needs its directory set to the repository, as
 the `build` workflow does:
@@ -43,6 +43,8 @@ npm run build --prefix runtime/assets/inertia-react
 - `tests/support/config.php` describes the application. Its base path is `layers/bootstrap`, so `resources/views` and
   `src` are the files of the layer; everything else comes from the starter. Its `bootstrap` list is the one
   `layers/bootstrap/config/bootstrap/frontend.php` returns, as in a project.
+- `autoload-dev` maps `app\` to `src` of both layers and of the installed starter, in that order: the starter does not
+  autoload its classes from `vendor/`, because a project receives a copy of them.
 - `tests/support/WebTestCase.php` dispatches each request to a new application inside the test process and returns the
   response. Every test class starts with an empty `runtime/tests` directory and a SQLite database migrated with the
   starter's migrations.
@@ -71,6 +73,7 @@ npm run build --prefix runtime/assets/inertia-react
 | `FrontendFragmentTest`                                     | `config/bootstrap/frontend.php` of the layer, alone and appended to the `bootstrap` list by the starter's `config/web.php`.                       |
 | `SiteControllerTest`, `ContactFormTest`                    | Home, about, contact and error views; the alerts for success and validation messages.                                                             |
 | `UserLoginTest`, `AccountPagesTest`                        | Login, the users grid, the navigation for a guest and an administrator, signup, password reset and email verification views.                      |
+| `AccountRoutesTest`                                        | The menu with the account routes another layer declares, and the logout label of an identity without a user name.                                 |
 | `HealthActionTest`, `QuoteActionTest`, `ParamsTest`        | The two demonstration actions and the parameter reader.                                                                                           |
 | `CodeExcerptTest`, `LiveRequestTest`                       | The two demonstration widgets: highlighted PHP and JSON excerpts and their configuration errors, and the route, action and timing of the request. |
 | `InertiaBootstrapTest`, `ReactRefreshPreambleProviderTest` | The Inertia glue class: components, shared props, asset version, `public/hot` switch, and the React Refresh preamble.                             |
