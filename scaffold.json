@@ -5,10 +5,7 @@
             "recommended": true,
             "requires-tools": ["npm"],
             "copy": [
-                {
-                    "from": "layers/bootstrap/config/bootstrap/frontend.php",
-                    "to": "config/bootstrap/frontend.php"
-                },
+                { "from": "layers/bootstrap/config", "to": "config" },
                 { "from": "layers/bootstrap/public", "to": "public" },
                 { "from": "layers/bootstrap/resources", "to": "resources" },
                 { "from": "layers/bootstrap/src", "to": "src" },
@@ -37,15 +34,11 @@
             "summary": "Inertia pages in React with Tailwind CSS and shadcn/ui.",
             "requires-tools": ["npm"],
             "copy": [
-                { "from": "layers/inertia/config", "to": "config" },
                 { "from": "layers/inertia/public", "to": "public" },
                 { "from": "layers/inertia/resources", "to": "resources" },
                 { "from": "layers/inertia/src", "to": "src" },
                 { "from": "layers/inertia/stubs/gitignore", "to": ".gitignore" },
-                {
-                    "from": "layers/inertia-react/config/bootstrap/frontend.php",
-                    "to": "config/bootstrap/frontend.php"
-                },
+                { "from": "layers/inertia-react/config", "to": "config" },
                 { "from": "layers/inertia-react/public", "to": "public" },
                 { "from": "layers/inertia-react/resources", "to": "resources" },
                 { "from": "layers/inertia-react/stubs/package.json", "to": "package.json" },
@@ -80,15 +73,11 @@
             "summary": "Inertia pages in Vue with Tailwind CSS and Flowbite.",
             "requires-tools": ["npm"],
             "copy": [
-                { "from": "layers/inertia/config", "to": "config" },
                 { "from": "layers/inertia/public", "to": "public" },
                 { "from": "layers/inertia/resources", "to": "resources" },
                 { "from": "layers/inertia/src", "to": "src" },
                 { "from": "layers/inertia/stubs/gitignore", "to": ".gitignore" },
-                {
-                    "from": "layers/inertia-vue/config/bootstrap/frontend.php",
-                    "to": "config/bootstrap/frontend.php"
-                },
+                { "from": "layers/inertia-vue/config", "to": "config" },
                 { "from": "layers/inertia-vue/public", "to": "public" },
                 { "from": "layers/inertia-vue/resources", "to": "resources" },
                 { "from": "layers/inertia-vue/stubs/package.json", "to": "package.json" },

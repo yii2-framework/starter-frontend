@@ -10,8 +10,11 @@ const open = ref(false);
 const { theme, toggleTheme } = useTheme();
 
 // the server decides which entries the visitor gets in the `navigation` shared prop, from `Navigation::items()` of the
-// starter, and which routes are the account pages in `accountRoutes`.
+// starter, and which routes are the account pages in `accountRoutes`; a route no extension declares is `null`.
 const accountRoutes = computed(() => page.props.accountRoutes);
+const canSignOut = computed(
+    () => !page.props.auth.isGuest && accountRoutes.value.logout !== null,
+);
 
 // the account pages may be plain HTML pages of another module, which an Inertia visit shows in its error dialog, so
 // their entries load the page in full.
@@ -109,7 +112,7 @@ const closeMenu = () => {
                         {{ page.props.auth.user.username }}
                     </span>
                     <form
-                        v-if="!page.props.auth.isGuest"
+                        v-if="canSignOut"
                         :action="accountRoutes.logout"
                         method="post"
                         class="contents"
@@ -184,7 +187,7 @@ const closeMenu = () => {
                     {{ item.label }}
                 </component>
                 <form
-                    v-if="!page.props.auth.isGuest"
+                    v-if="canSignOut"
                     :action="accountRoutes.logout"
                     method="post"
                     class="contents"

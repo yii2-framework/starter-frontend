@@ -5,106 +5,105 @@ declare(strict_types=1);
 namespace yii2\framework\starter\frontend\tests;
 
 use app\usecases\shared\view\AccountRoutes;
+use PHPUnit\Framework\Attributes\DataProviderExternal;
 use yii\web\IdentityInterface;
-use yii2\framework\starter\frontend\tests\support\{NamelessIdentity, WebTestCase};
+use yii2\framework\starter\frontend\tests\Provider\AccountRoutesProvider;
+use yii2\framework\starter\frontend\tests\support\{AdministratorAccess, MemberIdentity, NamelessIdentity, WebTestCase};
 
-use function substr_count;
+use function preg_match_all;
 
 /**
- * Functional tests for the menu of the `bootstrap` layer when another layer replaces the account pages: the links
- * follow {@see AccountRoutes}, and the identity may have no user name.
+ * Functional tests for the menu of the `bootstrap` layer: each account link follows its route of {@see AccountRoutes},
+ * and a route no extension declares has none.
+ *
+ * {@see AccountRoutesProvider} for test case data providers.
  */
 final class AccountRoutesTest extends WebTestCase
 {
     /**
-     * Identity signed in for the requests of the test, or `null` for a guest.
+     * @param array<string, string> $routes
+     * @param list<string> $links
      */
-    private static IdentityInterface|null $identity = null;
-
-    public function testGuestLinksFollowTheAccountRoutes(): void
+    #[DataProviderExternal(AccountRoutesProvider::class, 'guest')]
+    public function testGuestGetsALinkForEachDeclaredRoute(array $routes, array $links): void
     {
-        $content = (string) $this->request('GET', '/site/about')->content;
-
-        self::assertStringContainsString(
-            'href="/account/register">Sign up</a>',
-            $content,
-            'Sign up must point to the declared route.',
-        );
-        self::assertStringContainsString(
-            'href="/account/login">Login</a>',
-            $content,
-            'Login must point to the declared route.',
-        );
         self::assertSame(
-            1,
-            substr_count($content, 'href="/account/login"'),
-            'The account entries must not repeat in the navigation.',
-        );
-        self::assertStringNotContainsString(
-            '"/user/',
-            $content,
-            'No link to the replaced pages may remain.',
+            $links,
+            self::accountLinks($this->aboutPage($routes)),
+            'Only the sign-up and sign-in routes that are declared must be linked, once each.',
         );
     }
 
-    public function testSignedInIdentityWithoutANameGetsAPlainLogoutLabel(): void
+    public function testIdentityWithANameIsNamedInTheLogoutButton(): void
     {
-        self::$identity = new NamelessIdentity(1);
-
-        $content = (string) $this->request('GET', '/site/about')->content;
-
         self::assertStringContainsString(
-            '<form class="site-logout" action="/account/logout" method="post">',
-            $content,
-            'The form must post to the declared route.',
+            '<button type="submit" class="site-login">Logout (admin)</button>',
+            $this->aboutPage(['logout' => '/account/logout'], MemberIdentity::findIdentity(1)),
+            'The label must hold the user name.',
         );
+    }
+
+    public function testIdentityWithoutANameGetsAPlainLogoutLabel(): void
+    {
         self::assertStringContainsString(
             '<button type="submit" class="site-login">Logout</button>',
-            $content,
+            $this->aboutPage(['logout' => '/account/logout'], new NamelessIdentity(1)),
             'The label must hold no empty name.',
         );
-        self::assertStringContainsString(
-            'href="/account/admin"',
-            $content,
-            'The users entry must point to the declared route.',
-        );
-        self::assertStringNotContainsString(
-            '"/user/',
-            $content,
-            'No link to the replaced pages may remain.',
+    }
+
+    public function testProjectWithoutAccountsShowsNoAccountEntry(): void
+    {
+        self::assertDoesNotMatchRegularExpression(
+            '~Sign up|Login|Logout|"/account/|"/user/~',
+            (string) $this->request('GET', '/site/about')->content,
+            'No account entry may be drawn.',
         );
     }
 
-    protected static function config(): array
+    /**
+     * @param array<string, string> $routes
+     * @param list<string> $links
+     */
+    #[DataProviderExternal(AccountRoutesProvider::class, 'administrator')]
+    public function testSignedInAdministratorGetsALinkForEachDeclaredRoute(array $routes, array $links): void
     {
-        $config = parent::config();
+        self::assertSame(
+            $links,
+            self::accountLinks($this->aboutPage($routes, MemberIdentity::findIdentity(1))),
+            'Only the account list and the sign-out routes that are declared must be linked.',
+        );
+    }
 
-        /** @var array{user: array<string, mixed>} $components */
-        $components = $config['components'] ?? [];
-        /** @var array{definitions: array<string, mixed>} $container */
-        $container = $config['container'] ?? [];
-
-        if (self::$identity !== null) {
-            $components['user']['identity'] = self::$identity;
-        }
-
-        $container['definitions'][AccountRoutes::class] = [
-            'index' => '/account/admin',
-            'login' => '/account/login',
-            'logout' => '/account/logout',
-            'signup' => '/account/register',
+    /**
+     * Returns the about page of an application that declares the routes, for a guest or a signed-in identity.
+     *
+     * @param array<string, string> $routes
+     */
+    private function aboutPage(array $routes, IdentityInterface|null $identity = null): string
+    {
+        self::$extensions[] = [
+            'components' => [
+                'user' => [
+                    'accessChecker' => AdministratorAccess::class,
+                    ...($identity === null ? [] : ['identity' => $identity]),
+                ],
+            ],
+            'container' => ['definitions' => [AccountRoutes::class => $routes]],
         ];
 
-        $config['components'] = $components;
-        $config['container'] = $container;
-
-        return $config;
+        return (string) $this->request('GET', '/site/about')->content;
     }
 
-    protected function tearDown(): void
+    /**
+     * Returns the address of every account link and form of a page, in document order.
+     *
+     * @return list<string>
+     */
+    private static function accountLinks(string $content): array
     {
-        self::$identity = null;
+        preg_match_all('~(?:href|action)="(/account/[^"]*)"~', $content, $matches);
 
-        parent::tearDown();
+        return $matches[1];
     }
 }

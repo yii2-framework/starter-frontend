@@ -17,6 +17,7 @@ use yii\web\{Application, IdentityInterface};
 use function array_map;
 use function file_get_contents;
 use function hash;
+use function is_array;
 use function realpath;
 use function trim;
 
@@ -24,9 +25,9 @@ use function trim;
  * Wires Inertia.js and Vite into an application built from `yii2-framework/starter`, so the project needs no line for
  * them in `config/web.php`.
  *
- * The `inertia-react` and `inertia-vue` layers register this class in `config/bootstrap/frontend.php`, which the
- * `config/web.php` of the starter appends to the application `bootstrap` list, so Yii runs it on every web request,
- * also in a worker that serves many requests in one process. It registers:
+ * The `inertia-react` and `inertia-vue` layers register this class in `config/extensions/frontend.php`, whose
+ * `bootstrap` list the `config/web.php` of the starter appends to its own, so Yii runs it on every web request, also in
+ * a worker that serves many requests in one process. It registers:
  *
  * - the `inertia` component ({@see Manager}) with the root view of the layer, the shared props the clients read and an
  *   asset version that changes with every build and when the Vite development server starts or stops;
@@ -118,9 +119,18 @@ final readonly class Bootstrap implements BootstrapInterface
      * Returns whether the debugger of the application accepts the address of the current request.
      *
      * Checks the `allowedIPs` and `allowedHosts` of the `debug` module; a `checkAccessCallback` is not evaluated.
+     *
+     * @return bool `false` also when the application declares no debugger, or only options for one.
      */
     private static function canAccessDebug(Application $app): bool
     {
+        $definition = $app->getModules()['debug'] ?? null;
+
+        // layers set options for a debugger that another file declares; without a class the module cannot load.
+        if (is_array($definition) && !isset($definition['class']) && !isset($definition['__class'])) {
+            return false;
+        }
+
         $module = $app->getModule('debug');
 
         if (!$module instanceof DebugModule) {
@@ -194,7 +204,7 @@ final readonly class Bootstrap implements BootstrapInterface
      * Returns the props every page receives, each resolved when a page is rendered.
      *
      * - `accountRoutes`: the `index`, `login`, `logout` and `signup` routes of the account pages, as
-     *   `Navigation::accountRoutes()` of the starter returns them;
+     *   `Navigation::accountRoutes()` of the starter returns them: `null` for a route no extension declares;
      * - `appName`: the application name;
      * - `auth`: whether the visitor is a guest, and {@see IDENTITY_FIELDS} of the signed-in identity;
      * - `canAccessDebug`: whether the debugger accepts the visitor;

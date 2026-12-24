@@ -8,65 +8,66 @@ use app\usecases\shared\view\InertiaViewRenderer;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\TestCase;
-use yii2\framework\starter\frontend\tests\Provider\InertiaViewRendererProvider;
+use yii2\framework\starter\frontend\tests\Provider\{InertiaLayerProvider, InertiaViewRendererProvider};
 
 use function array_keys;
 use function basename;
 use function dirname;
+use function file_get_contents;
 use function glob;
-use function is_file;
+use function pathinfo;
+use function preg_match_all;
 use function sort;
 
 /**
  * Unit tests for {@see InertiaViewRenderer} mapping the view contract of `yii2-framework/starter` to the page
  * components of both clients and rejecting views and parameters it cannot render.
  *
- * {@see InertiaViewRendererProvider} for test case data providers.
+ * {@see InertiaLayerProvider} and {@see InertiaViewRendererProvider} for test case data providers.
  */
 final class InertiaViewRendererTest extends TestCase
 {
-    public function testEveryComponentHasAPageInBothClients(): void
+    #[DataProviderExternal(InertiaLayerProvider::class, 'names')]
+    public function testClientHasThePageOfEveryComponentAndNoOther(string $layer): void
     {
-        $missing = [];
+        $pages = [];
 
-        foreach (InertiaViewRenderer::COMPONENTS as $component) {
-            foreach (['inertia-react' => 'jsx', 'inertia-vue' => 'vue'] as $layer => $extension) {
-                $page = dirname(__DIR__) . "/layers/{$layer}/resources/js/Pages/{$component}.{$extension}";
-
-                if (!is_file($page)) {
-                    $missing[] = "{$layer}: {$component}";
-                }
-            }
+        foreach (self::files(dirname(__DIR__) . "/layers/{$layer}/resources/js/Pages/*/*.*") as $file) {
+            $pages[] = basename(dirname($file)) . '/' . pathinfo($file, PATHINFO_FILENAME);
         }
 
         self::assertSame(
-            [],
-            $missing,
-            'Every mapped component must exist in both clients.',
+            self::sorted(InertiaViewRenderer::COMPONENTS),
+            self::sorted($pages),
+            'The pages of the client must be the mapped components.',
         );
     }
 
-    public function testEveryViewOfTheStarterIsMapped(): void
+    public function testEveryViewTheStarterRendersIsProvidedByEveryLayer(): void
     {
-        $views = [];
+        $root = dirname(__DIR__);
+        $contract = [];
+        $templates = [];
 
-        foreach (['site', 'user'] as $directory) {
-            $files = glob(dirname(__DIR__) . "/vendor/yii2-framework/starter/resources/views/{$directory}/*.php");
+        foreach (self::files("{$root}/vendor/yii2-framework/starter/src/usecases/*/*Action.php") as $file) {
+            preg_match_all("~->render\\(\\s*'([^']+)'~", (string) file_get_contents($file), $matches);
 
-            foreach ($files === false ? [] : $files as $file) {
-                $views[] = "{$directory}/" . basename($file, '.php');
-            }
+            $contract = [...$contract, ...$matches[1]];
         }
 
-        $mapped = array_keys(InertiaViewRenderer::COMPONENTS);
-
-        sort($views);
-        sort($mapped);
+        foreach (self::files("{$root}/layers/bootstrap/resources/views/site/*.php") as $file) {
+            $templates[] = 'site/' . basename($file, '.php');
+        }
 
         self::assertSame(
-            $views,
-            $mapped,
-            'The map must name exactly the views of the starter.',
+            ['site/about', 'site/contact', 'site/error', 'site/home'],
+            self::sorted($contract),
+            'The contract of the starter must be the one the layers were written for.',
+        );
+        self::assertSame(
+            [self::sorted($contract), self::sorted($contract)],
+            [self::sorted($templates), self::sorted(array_keys(InertiaViewRenderer::COMPONENTS))],
+            'The templates and the map must name exactly the views of the starter.',
         );
     }
 
@@ -83,5 +84,27 @@ final class InertiaViewRendererTest extends TestCase
         $this->expectExceptionMessage($message);
 
         (new InertiaViewRenderer())->render($view, $params);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function files(string $pattern): array
+    {
+        $files = glob($pattern);
+
+        return $files === false ? [] : $files;
+    }
+
+    /**
+     * @param array<array-key, string> $values
+     *
+     * @return list<string>
+     */
+    private static function sorted(array $values): array
+    {
+        sort($values);
+
+        return $values;
     }
 }

@@ -7,8 +7,8 @@ namespace yii2\framework\starter\frontend\tests;
 use yii2\framework\starter\frontend\tests\support\InertiaPagesTestCase;
 
 /**
- * Functional tests for the `inertia-vue` layer: the starter with its root view and the glue class registration of
- * `layers/inertia-vue/config/bootstrap/frontend.php`.
+ * Functional tests for the `inertia-vue` layer: the starter with its root view and
+ * `layers/inertia-vue/config/extensions/frontend.php`.
  */
 final class InertiaVuePagesTest extends InertiaPagesTestCase
 {

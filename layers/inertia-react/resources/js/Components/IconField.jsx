@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /**
  * Form field with a leading icon, label, and inline error message.
  *
- * Keeps authentication fields consistent without duplicating labels, icons, and validation feedback.
+ * Keeps form fields consistent without duplicating labels, icons, and validation feedback.
  */
 export default function IconField({
     id,

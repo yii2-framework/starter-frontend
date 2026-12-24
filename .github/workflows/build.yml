@@ -19,7 +19,7 @@ jobs:
   phpunit:
     uses: yii2-framework/actions/.github/workflows/phpunit.yml@4bd25373aa13fc03cc8407d4c2d6c125e51c5e37 # v2.0.10
     with:
-      # intl is required by yii2-extensions/debug, which the starter requires; pdo_sqlite backs the test database.
+      # intl is required by yii2-extensions/debug, which the tests use; pdo_sqlite backs the test database.
       extensions: intl, pdo_sqlite, sodium
       ignore-platform-reqs-php-version: "[8.6]"
       # PCOV instruments only `lib/` by default; measure `layers/` too, as `phpunit.xml.dist` lists it.

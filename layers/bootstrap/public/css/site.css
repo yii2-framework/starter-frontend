@@ -160,14 +160,6 @@
     outline: 0;
   }
 
-  /* Small heading above a page title on the inner pages: sentence case, body face. */
-  .section-kicker {
-    margin: 0;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    color: var(--yb-muted);
-  }
-
   /* Buttons */
 
   .yb-button {
@@ -426,7 +418,6 @@
   }
 
   .page-title,
-  .form-title,
   .message-title {
     margin: 0;
     font-weight: 700;
@@ -439,7 +430,6 @@
   }
 
   .page-lead,
-  .form-lead,
   .message-text {
     margin: 0;
     color: var(--yb-muted);
@@ -547,66 +537,9 @@
 
   /* Forms */
 
-  .form-page {
-    display: flex;
-    justify-content: center;
-  }
-
-  .form-card {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    width: min(100%, 460px);
-    padding: clamp(24px, 4vw, 40px);
-    background: var(--yb-surface);
-    border: 1px solid var(--yb-rule);
-    border-radius: 10px;
-  }
-
-  .form-card-wide {
-    width: min(100%, 760px);
-  }
-
-  .form-title {
-    font-size: clamp(1.75rem, 3vw, 2.25rem);
-  }
-
-  .form-card form {
-    display: grid;
-    gap: 8px;
-    margin-top: 12px;
-  }
-
-  .form-card .form-label,
-  .form-card .form-field > label {
-    font-weight: 600;
-  }
-
-  .form-card .form-control {
-    min-height: 44px;
-  }
-
-  .form-card button[type="submit"] {
-    min-height: 48px;
-    font-weight: 600;
-  }
-
   /* Error feedback that is not a sibling of the control (the CAPTCHA input sits after its image). */
   .form-field:has(.is-invalid) > .invalid-feedback {
     display: block;
-  }
-
-  .form-links,
-  .form-note {
-    margin: 0;
-    font-size: 0.9375rem;
-    color: var(--yb-muted);
-  }
-
-  .form-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 8px;
   }
 
   #contact-form {
@@ -659,56 +592,6 @@
     font-weight: 800;
     line-height: 1;
     color: var(--yb-rem);
-  }
-
-  /* Users grid */
-
-  .users-grid {
-    padding: 8px 16px 16px;
-    overflow-x: auto;
-    background: var(--yb-surface);
-    border: 1px solid var(--yb-rule);
-    border-radius: 10px;
-  }
-
-  .users-grid .table {
-    --bs-table-bg: var(--yb-surface);
-    margin-bottom: 0;
-  }
-
-  .users-grid .filters .form-control {
-    min-width: 8rem;
-  }
-
-  .users-grid .pagination {
-    justify-content: center;
-    margin: 16px 0 0;
-  }
-
-  .users-grid .summary {
-    margin-top: 12px;
-    font-size: 0.9375rem;
-    color: var(--yb-muted);
-    text-align: center;
-  }
-
-  .users-grid .empty {
-    padding: 24px 0;
-    color: var(--yb-muted);
-    text-align: center;
-  }
-
-  .users-grid a.asc::after {
-    content: " \2191";
-  }
-
-  .users-grid a.desc::after {
-    content: " \2193";
-  }
-
-  .not-set {
-    font-style: italic;
-    color: var(--yb-muted);
   }
 
   /* Navigation and theme transitions */

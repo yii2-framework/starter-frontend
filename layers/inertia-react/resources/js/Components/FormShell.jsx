@@ -3,12 +3,12 @@ import { Link, usePage } from "@inertiajs/react";
 import { Card } from "@/Components/ui/card";
 
 /**
- * Editorial split-panel shell shared by every authentication page.
+ * Editorial split-panel shell of a form page.
  *
  * Left brand panel: gradient mesh + brand mark + display title + tagline + decorative meta block.
  * Right form panel: small mono eyebrow + display title + subtitle + arbitrary children.
  */
-export default function AuthShell({
+export default function FormShell({
     eyebrow,
     title,
     subtitle,
@@ -17,7 +17,7 @@ export default function AuthShell({
     brandMeta,
     children,
 }) {
-    const { props } = usePage();
+    const { props, url } = usePage();
     const appName = props.appName;
     return (
         <div className="flex grow items-center justify-center py-4">
@@ -39,7 +39,7 @@ export default function AuthShell({
                                     </span>
                                 </Link>
                                 <span className="font-mono text-[0.65rem] uppercase tracking-[0.2em] text-white/70">
-                                    /auth
+                                    {url}
                                 </span>
                             </div>
 

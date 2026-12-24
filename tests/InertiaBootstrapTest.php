@@ -4,26 +4,25 @@ declare(strict_types=1);
 
 namespace yii2\framework\starter\frontend\tests;
 
-use app\migrations\M260330000000CreateUserTable;
-use app\usecases\shared\user\User;
+use app\usecases\shared\identity\GuestIdentity;
 use app\usecases\shared\view\{AccountRoutes, Navigation};
 use Closure;
 use PHPForge\Vite\Configuration\{DevelopmentConfiguration, ProductionConfiguration};
 use PHPForge\Vite\Vite;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\{CoversClass, DataProviderExternal};
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Yii;
 use yii\base\InvalidConfigException;
 use yii\console\Application as ConsoleApplication;
-use yii\db\Connection;
 use yii\debug\Module as DebugModule;
 use yii\di\Container;
 use yii\helpers\FileHelper;
 use yii\inertia\Manager;
 use yii\web\Application as WebApplication;
 use yii2\framework\starter\frontend\inertia\{Bootstrap, ReactRefreshPreambleProvider};
-use yii2\framework\starter\frontend\tests\support\NamelessIdentity;
+use yii2\framework\starter\frontend\tests\Provider\InertiaBootstrapProvider;
+use yii2\framework\starter\frontend\tests\support\{MemberIdentity, NamelessIdentity};
 
 use function array_keys;
 use function array_map;
@@ -43,6 +42,8 @@ use function unlink;
 
 /**
  * Unit tests for {@see Bootstrap} wiring Inertia.js and Vite into a web application without a configuration line.
+ *
+ * {@see InertiaBootstrapProvider} for test case data providers.
  */
 #[CoversClass(Bootstrap::class)]
 final class InertiaBootstrapTest extends TestCase
@@ -72,13 +73,13 @@ final class InertiaBootstrapTest extends TestCase
 
         self::assertSame(
             [
-                'index' => '/user/index',
+                'index' => null,
                 'login' => '/account/login',
                 'logout' => '/account/logout',
-                'signup' => '/user/signup',
+                'signup' => null,
             ],
             self::resolve($this->sharedProps($app), 'accountRoutes'),
-            'The routes a layer declares should replace the ones of the starter.',
+            "A declared route should be shared, and one that is not should be 'null'.",
         );
     }
 
@@ -177,12 +178,7 @@ final class InertiaBootstrapTest extends TestCase
         self::assertSame(
             [
                 ['accountRoutes', 'appName', 'auth', 'canAccessDebug', 'csrfToken', 'navigation'],
-                [
-                    'index' => '/user/index',
-                    'login' => '/user/login',
-                    'logout' => '/user/logout',
-                    'signup' => '/user/signup',
-                ],
+                ['index' => null, 'login' => null, 'logout' => null, 'signup' => null],
                 'Lab',
                 ['isGuest' => true, 'user' => null],
                 false,
@@ -198,7 +194,7 @@ final class InertiaBootstrapTest extends TestCase
                 self::resolve($props, 'csrfToken'),
                 self::resolve($props, 'navigation'),
             ],
-            'A guest should get the account routes, the application name, no user, no debugger, the token and the guest entries.',
+            'A guest should get no account route, the application name, no user, no debugger, the token and the guest entries.',
         );
     }
 
@@ -219,35 +215,40 @@ final class InertiaBootstrapTest extends TestCase
     {
         $app = $this->bootstrapped();
 
-        // the record reads its attributes from the table, which the migration of the starter creates.
-        (new M260330000000CreateUserTable(['compact' => true, 'db' => $app->getDb()]))->up();
-
-        $user = new User();
-
-        $user->id = 3;
-        $user->username = 'tester';
-        $user->email = 'tester@example.com';
-        $user->password_hash = 'secret-hash';
-        $user->auth_key = 'secret-key';
-
-        $app->getUser()->setIdentity($user);
+        $app->getUser()->setIdentity(
+            new MemberIdentity(['id' => 3, 'username' => 'tester', 'email' => 'tester@example.com']),
+        );
 
         self::assertSame(
-            ['isGuest' => false, 'user' => ['id' => 3, 'username' => 'tester', 'email' => 'tester@example.com']],
+            ['isGuest' => false, 'user' => ['email' => 'tester@example.com', 'id' => 3, 'username' => 'tester']],
             self::resolve($this->sharedProps($app), 'auth'),
             'Only the identity fields should be exposed.',
         );
     }
 
-    public function testTheDebuggerIsOfferedOnlyToAnAllowedAddress(): void
+    /**
+     * @param array<string, mixed> $modules
+     */
+    #[DataProviderExternal(InertiaBootstrapProvider::class, 'debuggers')]
+    public function testTheDebuggerIsOfferedOnlyWhenItIsDeclaredAndAllowsTheAddress(array $modules, bool $offered): void
     {
-        $allowed = $this->bootstrapped(modules: ['debug' => ['class' => DebugModule::class, 'allowedIPs' => ['10.0.0.*']]]);
-        $refused = $this->bootstrapped(modules: ['debug' => ['class' => DebugModule::class, 'allowedIPs' => ['10.0.1.1']]]);
-
         self::assertSame(
-            [true, false],
-            [self::resolve($this->sharedProps($allowed), 'canAccessDebug'), self::resolve($this->sharedProps($refused), 'canAccessDebug')],
-            'Only an address the debugger allows should be offered the debugger.',
+            $offered,
+            self::resolve($this->sharedProps($this->bootstrapped(modules: $modules)), 'canAccessDebug'),
+            'The debugger must be offered only when the visitor can open it.',
+        );
+    }
+
+    public function testTheDebuggerThatIsAlreadyLoadedIsOffered(): void
+    {
+        $app = $this->bootstrapped(modules: ['debug' => ['class' => DebugModule::class, 'allowedIPs' => ['10.0.0.5']]]);
+
+        // Yii loads the module before a page is rendered when the `bootstrap` list names it.
+        $app->getModule('debug');
+
+        self::assertTrue(
+            self::resolve($this->sharedProps($app), 'canAccessDebug'),
+            'A module instance must be read as its definition is.',
         );
     }
 
@@ -477,8 +478,7 @@ final class InertiaBootstrapTest extends TestCase
                         'scriptFile' => $scriptFile ?? "{$this->webroot}/index.php",
                         'scriptUrl' => '/base/index.php',
                     ],
-                    'db' => ['class' => Connection::class, 'dsn' => 'sqlite::memory:'],
-                    'user' => ['identityClass' => User::class, 'enableSession' => false],
+                    'user' => ['identityClass' => GuestIdentity::class, 'enableSession' => false],
                     ...$components,
                 ],
                 'modules' => $modules,

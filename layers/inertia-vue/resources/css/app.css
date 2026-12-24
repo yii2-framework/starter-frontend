@@ -81,45 +81,6 @@
   transform: translateY(0);
 }
 
-/* footer divider with decorative lines */
-.login-footer-divider {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.login-footer-divider::before,
-.login-footer-divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  @apply bg-gray-300 dark:bg-gray-600;
-}
-
-/* sorting icons for table headers */
-a.asc::after,
-a.desc::after {
-  content: "";
-  display: inline-block;
-  width: 0;
-  height: 0;
-  border: solid 5px transparent;
-  margin: 4px 4px 2px;
-}
-
-a.asc::after {
-  border-bottom: solid 7px currentcolor;
-  border-top-width: 0;
-}
-
-a.desc::after {
-  border-top: solid 7px currentcolor;
-  border-bottom-width: 0;
-}
-
 /* reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   .login-btn {

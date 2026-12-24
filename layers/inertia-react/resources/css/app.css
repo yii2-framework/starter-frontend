@@ -123,7 +123,7 @@
 }
 
 /* ===========================================================
-  Brand gradient mesh — used by hero banner + auth brand panel
+  Brand gradient mesh — used by the brand panel of a form page
   =========================================================== */
 .brand-mesh {
   background:
@@ -144,31 +144,6 @@
     linear-gradient(hsl(0 0% 100% / 0.04) 1px, transparent 1px),
     linear-gradient(90deg, hsl(0 0% 100% / 0.04) 1px, transparent 1px);
   background-size: 28px 28px;
-  pointer-events: none;
-}
-
-/* ===========================================================
-  Hero banner (used on Site/Index)
-  =========================================================== */
-.hero-banner {
-  position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(at 22% 30%, hsl(196 80% 60%) 0%, transparent 50%),
-    radial-gradient(at 78% 18%, hsl(82 65% 55%) 0%, transparent 45%),
-    radial-gradient(at 88% 80%, hsl(28 91% 62%) 0%, transparent 50%),
-    radial-gradient(at 10% 90%, hsl(192 70% 35%) 0%, transparent 55%),
-    linear-gradient(135deg, hsl(196 60% 38%) 0%, hsl(210 80% 12%) 100%);
-}
-
-.hero-banner::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(hsl(0 0% 100% / 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, hsl(0 0% 100% / 0.05) 1px, transparent 1px);
-  background-size: 32px 32px;
   pointer-events: none;
 }
 
@@ -198,7 +173,7 @@
 /* ===========================================================
   "or" divider — restored from Vue, refined for shadcn
   =========================================================== */
-.auth-divider {
+.form-divider {
   display: flex;
   align-items: center;
   gap: 0.85rem;
@@ -209,8 +184,8 @@
   color: var(--color-muted-foreground);
 }
 
-.auth-divider::before,
-.auth-divider::after {
+.form-divider::before,
+.form-divider::after {
   content: "";
   flex: 1;
   height: 1px;
@@ -353,29 +328,6 @@
 .btn-brand:focus-visible {
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
-}
-
-/* ===========================================================
-  Sort headers (User/Index)
-  =========================================================== */
-button.asc::after,
-button.desc::after {
-  content: "";
-  display: inline-block;
-  width: 0;
-  height: 0;
-  border: solid 5px transparent;
-  margin: 4px 4px 2px;
-}
-
-button.asc::after {
-  border-bottom: solid 7px currentcolor;
-  border-top-width: 0;
-}
-
-button.desc::after {
-  border-top: solid 7px currentcolor;
-  border-bottom-width: 0;
 }
 
 /* ===========================================================

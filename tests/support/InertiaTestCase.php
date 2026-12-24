@@ -9,7 +9,6 @@ use yii\helpers\{ArrayHelper, FileHelper};
 use yii\web\Application;
 
 use function array_keys;
-use function dirname;
 use function file_put_contents;
 use function hash;
 use function is_array;
@@ -19,8 +18,8 @@ use function sort;
 use function unlink;
 
 /**
- * Runs the starter with an Inertia layer applied: the renderer and the container binding of `layers/inertia`, and the
- * root view and the glue class registration of the layer that {@see layer()} names.
+ * Runs the starter with an Inertia layer applied: the renderer of `layers/inertia`, and the root view and the
+ * configuration file of the layer that {@see layer()} names.
  *
  * The web root is a directory under the runtime directory of the suite, so a test can write the files Vite writes
  * there: {@see setUp()} writes a build manifest with {@see ASSET_SCRIPT} and {@see ASSET_STYLESHEET} for the entry
@@ -80,38 +79,11 @@ abstract class InertiaTestCase extends WebTestCase
         JSON;
     }
 
-    protected static function config(): array
-    {
-        $root = dirname(__DIR__, 2);
-        $layer = "{$root}/layers/" . static::layer();
-
-        $config = parent::config();
-
-        /** @var array{definitions: array<string, mixed>} $container */
-        $container = require "{$root}/layers/inertia/config/container/frontend.php";
-        /** @var array{definitions: array<string, mixed>, singletons: array<string, mixed>} $definitions */
-        $definitions = $config['container'] ?? [];
-
-        $config['basePath'] = $layer;
-        // the list a project gets from the fragment of the layer, and the renderer binding of the shared fragment.
-        $config['bootstrap'] = require "{$layer}/config/bootstrap/frontend.php";
-        $config['container'] = [
-            ...$definitions,
-            'definitions' => [...$definitions['definitions'], ...$container['definitions']],
-        ];
-
-        return $config;
-    }
-
     /**
-     * Builds the application with the entry script in the web root also outside a request, as when the suite migrates
-     * the database or a test creates a user: the glue class needs an existing web root.
+     * Builds the application with the entry script in the web root, which the glue class needs to exist.
      */
     protected static function createApplication(): Application
     {
-        // the suite empties the runtime directory before the first application of a test class.
-        FileHelper::createDirectory(static::webroot() . '/build/.vite');
-
         $_SERVER['SCRIPT_FILENAME'] = static::scriptFile();
         $_SERVER['SCRIPT_NAME'] = '/index.php';
 
@@ -180,11 +152,6 @@ abstract class InertiaTestCase extends WebTestCase
         return $keys;
     }
 
-    /**
-     * Returns the directory of the layer under `layers/`, for example `inertia-react`.
-     */
-    abstract protected static function layer(): string;
-
     protected static function scriptFile(): string
     {
         return static::webroot() . '/index.php';
@@ -193,6 +160,9 @@ abstract class InertiaTestCase extends WebTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // the suite empties the runtime directory before the first test of a class.
+        FileHelper::createDirectory(static::webroot() . '/build/.vite');
 
         self::writeFile(static::webroot() . '/build/.vite/manifest.json', static::buildManifest());
 

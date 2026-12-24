@@ -11,9 +11,9 @@ This guide adds the `bootstrap` layer of `yii2-framework/starter-frontend` to an
 
 ## Requirements
 
-- An application built from `yii2-framework/starter`, which requires [`php-forge/scaffold`][scaffold] `^0.7.2`: its
-  `remove` takes back what `add` wrote into `composer.json`. An application created with an older starter gets it with
-  `composer update yii2-framework/starter php-forge/scaffold`.
+- An application built from `yii2-framework/starter` `^0.2`, which requires [`php-forge/scaffold`][scaffold] `^0.7.2`:
+  its `remove` takes back what `add` wrote into `composer.json`. For an application created with `0.1`, see
+  [Updating from 0.1](#updating-from-01).
 - PHP `8.3` or later. On PHP 8.6 add `--ignore-platform-req=php` to the Composer commands until `ezyang/htmlpurifier`, a
   requirement of Yii 22.0, allows it.
 - `npm` on the path: [`php-forge/foxy`][foxy] uses it to install Bootstrap 6 and the fonts. The Inertia layers also need
@@ -22,7 +22,7 @@ This guide adds the `bootstrap` layer of `yii2-framework/starter-frontend` to an
 ## 1. Require the package
 
 ```bash
-composer require yii2-framework/starter-frontend:^0.1
+composer require yii2-framework/starter-frontend:^0.2
 ```
 
 The package requires only the starter and Yii. What a layer needs comes with the layer in the next step, so nothing
@@ -41,16 +41,16 @@ vendor/bin/scaffold add yii2-framework/starter-frontend --layer=bootstrap --yes 
 - it requires `php-forge/foxy`, `yii2-extensions/bootstrap6` and `yiisoft/yii2-jquery`, and allows the Foxy plugin in
   `config.allow-plugins`. A package or a setting the project already has keeps its value.
 
-| Destination                                                     | Mode      | Note                                                                                                        |
-| --------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------- |
-| `resources/views/**`                                            | `replace` | The 15 views of the starter, drawn with Bootstrap 6, plus two layout partials. Updated until you edit them. |
-| `src/assets/*`, `src/widgets/*`, `src/helpers/Params.php`       | `replace` | Asset bundles, widgets and the parameter reader the views use, in the `app\` namespace.                     |
-| `src/usecases/HealthAction.php`, `src/usecases/QuoteAction.php` | `replace` | The two routes the home page demonstrates: `/health` and `/quote`.                                          |
-| `public/css/*.css`, `public/js/*.js`                            | `replace` | Updated until you edit them.                                                                                |
-| `public/favicon.ico`                                            | `replace` | Updated until you replace it.                                                                               |
-| `config/bootstrap/frontend.php`                                 | `replace` | Registers the glue class; see [What needs no configuration](#what-needs-no-configuration).                  |
-| `package.json`                                                  | `append`  | Adds the npm packages of the three fonts; your entries stay.                                                |
-| `.gitignore`                                                    | `append`  | Adds `foxy.lock` and `node_modules`; your lines stay.                                                       |
+| Destination                                                     | Mode      | Note                                                                                       |
+| --------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------ |
+| `resources/views/**`                                            | `replace` | The home, about, contact and error pages and the layout. Updated until you edit them.      |
+| `src/assets/*`, `src/widgets/*`, `src/helpers/Params.php`       | `replace` | Asset bundles, widgets and the parameter reader the views use, in the `app\` namespace.    |
+| `src/usecases/HealthAction.php`, `src/usecases/QuoteAction.php` | `replace` | The two routes the home page demonstrates: `/health` and `/quote`.                         |
+| `public/css/*.css`, `public/js/*.js`                            | `replace` | Updated until you edit them.                                                               |
+| `public/favicon.ico`                                            | `replace` | Updated until you replace it.                                                              |
+| `config/extensions/frontend.php`                                | `replace` | Registers the glue class; see [What needs no configuration](#what-needs-no-configuration). |
+| `package.json`                                                  | `append`  | Adds the npm packages of the three fonts; your entries stay.                               |
+| `.gitignore`                                                    | `append`  | Adds `foxy.lock` and `node_modules`; your lines stay.                                      |
 
 ## 3. Install the requirements
 
@@ -80,8 +80,9 @@ in `config/params.php` of the project replaces it:
 
 ## What needs no configuration
 
-The layer writes `config/bootstrap/frontend.php`, which returns the glue class of this package. `config/web.php` of the
-starter appends it to the application `bootstrap` list, so Yii runs it on every web request. It:
+The layer writes one configuration file, `config/extensions/frontend.php`, which `config/web.php` of the starter merges
+by itself. It adds the glue class of this package to the application `bootstrap` list, so Yii runs it on every web
+request. The class:
 
 - sets the default parameters above, without replacing one the application defines;
 - sets the `@npm` alias to `<project>/node_modules`, unless the application defines it;
@@ -92,6 +93,21 @@ starter appends it to the application `bootstrap` list, so Yii runs it on every 
 Nothing is added to `config/web.php`. To change one of these settings, configure it in the application; the class leaves
 a configured setting alone. The console application does not run the class: nothing it does concerns a console command.
 
+## Account links
+
+The layer ships no account pages. An extension that brings accounts, such as [`yii2-extensions/user`][user], renders its
+own and declares their routes in `app\usecases\shared\view\AccountRoutes`; the [configuration reference][account-links]
+of the starter shows how. The menu follows each route:
+
+| Route    | What the menu shows when it is declared                                                          |
+| -------- | ------------------------------------------------------------------------------------------------ |
+| `signup` | The "Sign up" button, for guests.                                                                |
+| `login`  | The "Login" link, for guests.                                                                    |
+| `index`  | The "Users" entry, for signed-in visitors who hold the permission declared as `indexPermission`. |
+| `logout` | The "Logout" button of a signed-in visitor, with the `username` of the identity when it has one. |
+
+A route that is not declared is `null` and has no link, so a project without accounts shows none.
+
 ## Removing the layer
 
 ```bash
@@ -100,10 +116,11 @@ vendor/bin/scaffold prune --force
 composer remove yii2-framework/starter-frontend
 ```
 
-`remove` takes the package out of `allowed-packages` and the layer out of `extra.scaffold.layer`. The views the starter
-also ships go back to the starter's; the other files of the layer become orphans, and `prune --force` deletes the ones
-you did not edit. Run it before `composer remove`: until then `config/bootstrap/frontend.php` still registers the glue
-class, and once the package is gone every web request fails with `Failed to instantiate component or class`.
+`remove` takes the package out of `allowed-packages` and the layer out of `extra.scaffold.layer`. The files of the layer
+become orphans, and `prune --force` deletes the ones you did not edit. Run it before `composer remove`: until then
+`config/extensions/frontend.php` still registers the glue class, and once the package is gone every web request fails
+with `Failed to instantiate component or class`. The starter ships no pages, so add another frontend layer or write the
+views: until then every page answers with an error.
 
 What stays, for you to review:
 
@@ -111,13 +128,36 @@ What stays, for you to review:
 - the requirements and the plugin permission the layer added to `composer.json`; `remove` names each one. Take them out
   with `composer remove php-forge/foxy yii2-extensions/bootstrap6 yiisoft/yii2-jquery` when nothing else uses them.
 
+## Updating from 0.1
+
+Version `0.2` goes with `yii2-framework/starter` `^0.2`, which has no accounts, no views and no debugger. The account
+pages leave the layers too, and the files under `config/bootstrap/`, `config/container/` and `config/modules/` become
+`config/extensions/frontend.php`. The starter never overwrites `config/web.php` and `config/console.php`, and the old
+ones do not read `config/extensions/`, so take the new ones by hand:
+
+```bash
+composer require yii2-framework/starter:^0.2 yii2-framework/starter-frontend:^0.2
+vendor/bin/scaffold diff config/web.php                  # shows your changes, to apply them again afterwards
+vendor/bin/scaffold reapply config/web.php --force
+vendor/bin/scaffold reapply config/console.php --force
+vendor/bin/scaffold prune                                # lists the files that no package ships anymore
+vendor/bin/scaffold prune --force
+```
+
+Between the first command and the two `reapply`, the pages fail, because the old `config/web.php` names the debugger,
+which is not installed anymore. With an Inertia layer, run `npm run build` at the end.
+
+`prune --force` deletes the account pages, forms, model and migrations of `0.1` you did not edit; the files you edited
+stay, but nothing links to them. An application that uses those accounts adds an extension that brings its own, such as
+`yii2-extensions/user`, and moves the accounts itself: the update does not touch the `user` table.
+
 ## Moving from `yii2-framework/starter-bootstrap`
 
 This package was named `yii2-framework/starter-bootstrap` before it shipped layers. A project that took it moves to the
 `bootstrap` layer with:
 
 ```bash
-composer require yii2-framework/starter-frontend:^0.1
+composer require yii2-framework/starter-frontend:^0.2
 vendor/bin/scaffold remove yii2-framework/starter-bootstrap --yes
 vendor/bin/scaffold add yii2-framework/starter-frontend --layer=bootstrap --yes
 composer remove yii2-framework/starter-bootstrap
@@ -125,9 +165,11 @@ composer update
 ```
 
 The files of the old package become orphans for a moment, and the layer takes them back with the same content; the layer
-also adds `config/bootstrap/frontend.php` and the font entries of `package.json`. Edited files stay yours, as on any
+also adds `config/extensions/frontend.php` and the font entries of `package.json`. Edited files stay yours, as on any
 update.
 
+[account-links]: https://github.com/yii2-framework/starter/blob/main/docs/configuration.md#account-links
 [foxy]: https://github.com/php-forge/foxy
 [scaffold]: https://github.com/php-forge/scaffold
 [starter]: https://github.com/yii2-framework/starter
+[user]: https://github.com/yii2-extensions/user

@@ -1,7 +1,7 @@
 import { Head, Link, useForm, usePage } from "@inertiajs/react";
 import { Mail, MessageSquare, Phone, User } from "lucide-react";
 
-import AuthShell from "@/Components/AuthShell";
+import FormShell from "@/Components/FormShell";
 import IconField from "@/Components/IconField";
 import { FormError } from "@/Components/ui/form-error";
 import { Label } from "@/Components/ui/label";
@@ -79,7 +79,7 @@ export default function Contact({ supportEmail = "" }) {
             <>
                 <Head title="Contact us" />
 
-                <AuthShell
+                <FormShell
                     eyebrow="Message sent"
                     title="Thanks, we got it."
                     subtitle="We will reply as soon as we can."
@@ -98,7 +98,7 @@ export default function Contact({ supportEmail = "" }) {
                             Send another message
                         </Link>
                     </div>
-                </AuthShell>
+                </FormShell>
             </>
         );
     }
@@ -107,7 +107,7 @@ export default function Contact({ supportEmail = "" }) {
         <>
             <Head title="Contact us" />
 
-            <AuthShell
+            <FormShell
                 eyebrow="Get in touch"
                 title="Contact us."
                 subtitle="Fill out the form below and we will get back to you."
@@ -214,7 +214,7 @@ export default function Contact({ supportEmail = "" }) {
 
                 {supportEmail !== "" && (
                     <div className="mt-4">
-                        <div className="auth-divider">
+                        <div className="form-divider">
                             <span>or</span>
                         </div>
                         <p className="mt-3 text-center text-xs text-muted-foreground">
@@ -228,7 +228,7 @@ export default function Contact({ supportEmail = "" }) {
                         </p>
                     </div>
                 )}
-            </AuthShell>
+            </FormShell>
         </>
     );
 }

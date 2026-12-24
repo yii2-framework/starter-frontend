@@ -26,7 +26,7 @@
     "prefer-stable": true,
     "require": {
         "php": ">=8.3",
-        "yii2-framework/starter": "^0.1.2",
+        "yii2-framework/starter": "^0.2",
         "yiisoft/yii2": "^22.0@dev"
     },
     "require-dev": {
@@ -41,6 +41,7 @@
         "phpstan/phpstan-strict-rules": "^2.0.3",
         "phpunit/phpunit": "^12.5",
         "yii2-extensions/bootstrap6": "^0.2",
+        "yii2-extensions/debug": "^0.3",
         "yii2-extensions/inertia": "^0.6",
         "yii2-extensions/phpstan": "^0.7",
         "yii2-extensions/psr-bridge": "^0.5",

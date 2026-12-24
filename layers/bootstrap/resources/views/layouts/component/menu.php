@@ -38,13 +38,21 @@ $items = [
     ],
 ];
 
-// the entries and their access rules come from the base application; the two account entries are drawn as buttons
-// beside the navigation instead.
-$accountRoutes = [$routes->signup, $routes->login];
+// the entries and their access rules come from the base application, which leaves out an account entry no extension
+// declares; the sign-up and sign-in entries are drawn as buttons beside the navigation.
+$buttons = [];
 
 foreach (Navigation::items($user) as $item) {
-    if (!in_array($item['route'], $accountRoutes, true)) {
+    $class = match ($item['route']) {
+        $routes->signup => 'btn-outline site-signup',
+        $routes->login => 'site-login',
+        default => null,
+    };
+
+    if ($class === null) {
         $items[] = ['label' => $item['label'], 'url' => [$item['route']]];
+    } else {
+        $buttons[] = Html::a(Html::encode($item['label']), [$item['route']], ['class' => $class]);
     }
 }
 
@@ -96,10 +104,8 @@ $menu = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="cur
             <span class="theme-toggle-to-dark"><?= $moon ?><span><span class="visually-hidden">Switch to </span>Dark mode</span></span>
             <span class="theme-toggle-to-light"><?= $sun ?><span><span class="visually-hidden">Switch to </span>Light mode</span></span>
         </button>
-        <?php if (!Navigation::canLogout($user)): ?>
-            <?= Html::a('Sign up', [$routes->signup], ['class' => 'btn-outline site-signup']) ?>
-            <?= Html::a('Login', [$routes->login], ['class' => 'site-login']) ?>
-        <?php else: ?>
+        <?= implode("\n", $buttons) ?>
+        <?php if (Navigation::canLogout($user)): ?>
             <?= Html::beginForm([$routes->logout], 'post', ['class' => 'site-logout']) ?>
             <?= Html::submitButton(
                 $username === '' ? 'Logout' : 'Logout (' . Html::encode($username) . ')',

@@ -8,43 +8,43 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Throwable;
 use Yii;
-use yii\db\Migration;
 use yii\di\Container;
-use yii\helpers\FileHelper;
+use yii\helpers\{ArrayHelper, FileHelper};
 use yii\web\Application;
 
-use function array_map;
-use function basename;
 use function dirname;
 use function gc_collect_cycles;
 use function getenv;
-use function glob;
-use function is_array;
 use function is_string;
-use function is_subclass_of;
 use function parse_str;
 use function parse_url;
 use function session_id;
 use function session_name;
 use function session_status;
 use function session_write_close;
-use function sort;
 use function str_replace;
 use function strtoupper;
 
 /**
  * Runs the web application inside the test process.
  *
- * Each {@see request()} builds a new application from {@see config()}, by default `tests/support/config.php`, dispatches
- * one request through {@see Application::run()} and returns the prepared {@see TestResponse}. Exceptions are rendered by the application
+ * Each {@see request()} builds a new application from {@see config()}, dispatches one request through
+ * {@see Application::run()} and returns the prepared {@see TestResponse}. Exceptions are rendered by the application
  * error handler, as a web server would show them.
  *
- * Every test class starts with an empty `runtime/tests` directory and a SQLite database migrated with the migrations of
- * `yii2-framework/starter`. Within one test, the PHP session ID is passed from one request to the next as the session cookie, so
- * flash messages and logins carry over; each test starts without a session.
+ * Every test class starts with an empty `runtime/tests` directory. Within one test, the PHP session ID is passed from
+ * one request to the next as the session cookie, so flash messages and logins carry over; each test starts without a
+ * session.
  */
 abstract class WebTestCase extends TestCase
 {
+    /**
+     * Partial configurations a test adds, as the files other extensions put in `config/extensions/`; merged after the
+     * one of the layer, and empty at the start of each test.
+     *
+     * @var list<array<string, mixed>>
+     */
+    protected static array $extensions = [];
     /**
      * Application built last, kept to close its database connection before the next one replaces it.
      */
@@ -80,20 +80,6 @@ abstract class WebTestCase extends TestCase
         FileHelper::removeDirectory($runtime);
         FileHelper::createDirectory("{$runtime}/assets");
         FileHelper::createDirectory("{$runtime}/sessions");
-
-        static::createApplication();
-
-        foreach (self::migrations() as $class) {
-            $migration = new $class(['compact' => true]);
-
-            if ($migration->up() === false) {
-                throw new RuntimeException(
-                    "Migration '{$class}' failed.",
-                );
-            }
-        }
-
-        self::closeDatabase();
     }
 
     public static function tearDownAfterClass(): void
@@ -104,23 +90,22 @@ abstract class WebTestCase extends TestCase
     }
 
     /**
-     * Returns the configuration of the application each request builds: by default `tests/support/config.php`, the
-     * starter with the `bootstrap` layer.
+     * Returns the configuration of the application each request builds: `tests/support/config.php` with the file of the
+     * layer and {@see $extensions}, merged as the `config/web.php` of the starter merges `config/extensions/`.
      *
      * @return array<string, mixed>
      */
     protected static function config(): array
     {
-        $config = require __DIR__ . '/config.php';
-
-        if (!is_array($config)) {
-            throw new RuntimeException(
-                'tests/support/config.php must return an array.',
-            );
-        }
+        $layer = dirname(__DIR__, 2) . '/layers/' . static::layer();
 
         /** @var array<string, mixed> $config */
-        return $config;
+        $config = require __DIR__ . '/config.php';
+        /** @var array<string, mixed> $frontend */
+        $frontend = require "{$layer}/config/extensions/frontend.php";
+
+        /** @var array<string, mixed> */
+        return ArrayHelper::merge($config, ['basePath' => $layer], $frontend, ...self::$extensions);
     }
 
     /**
@@ -130,6 +115,14 @@ abstract class WebTestCase extends TestCase
     protected static function createApplication(): Application
     {
         return self::$application = new Application(static::config());
+    }
+
+    /**
+     * Returns the directory of the layer under `layers/`, for example `inertia-react`.
+     */
+    protected static function layer(): string
+    {
+        return 'bootstrap';
     }
 
     /**
@@ -225,6 +218,8 @@ abstract class WebTestCase extends TestCase
 
         self::closeDatabase();
 
+        self::$extensions = [];
+
         Yii::$container = new Container();
         // the glue class keeps an alias that is already set, so the one of this application must not reach the next test.
         Yii::setAlias('@npm', null);
@@ -276,34 +271,6 @@ abstract class WebTestCase extends TestCase
         }
 
         return $variables;
-    }
-
-    /**
-     * @return list<class-string<Migration>> Migration classes in the order `./yii migrate` applies them.
-     */
-    private static function migrations(): array
-    {
-        $files = glob(dirname(__DIR__, 2) . '/vendor/yii2-framework/starter/src/migrations/M*.php');
-
-        if ($files === false) {
-            throw new RuntimeException(
-                'Unable to list the migrations of yii2-framework/starter.',
-            );
-        }
-
-        sort($files);
-
-        $classes = [];
-
-        foreach (array_map(static fn(string $file): string => basename($file, '.php'), $files) as $name) {
-            $class = "app\\migrations\\{$name}";
-
-            if (is_subclass_of($class, Migration::class)) {
-                $classes[] = $class;
-            }
-        }
-
-        return $classes;
     }
 
     private static function sessionName(): string

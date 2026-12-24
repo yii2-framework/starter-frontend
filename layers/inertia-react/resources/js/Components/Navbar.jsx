@@ -35,7 +35,8 @@ function SignOutForm({ action, token, className }) {
 
 /**
  * Renders the main navigation: the sections of the home page, and the entries that `Navigation::items()` of the starter
- * gives the visitor in the `navigation` shared prop; `accountRoutes` tells which of them are account pages.
+ * gives the visitor in the `navigation` shared prop; `accountRoutes` tells which of them are account pages. A route no
+ * extension declares is `null`, and has no entry and no sign-out button.
  */
 export default function Navbar() {
     const { props, url } = usePage();
@@ -44,6 +45,7 @@ export default function Navbar() {
 
     const { accountRoutes } = props;
     const accountPaths = Object.values(accountRoutes);
+    const canSignOut = !props.auth.isGuest && accountRoutes.logout !== null;
 
     const isActive = (href) =>
         url === href ||
@@ -136,7 +138,7 @@ export default function Navbar() {
                                 {props.auth.user.username}
                             </span>
                         )}
-                        {!props.auth.isGuest && (
+                        {canSignOut && (
                             <SignOutForm
                                 action={accountRoutes.logout}
                                 token={props.csrfToken}
@@ -210,7 +212,7 @@ export default function Navbar() {
                                 {item.label}
                             </NavigationLink>
                         ))}
-                        {!props.auth.isGuest && (
+                        {canSignOut && (
                             <SignOutForm
                                 action={accountRoutes.logout}
                                 token={props.csrfToken}

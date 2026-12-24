@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace app\usecases\shared\view;
 
-use app\usecases\shared\user\User;
-use app\usecases\user\UserSearch;
 use InvalidArgumentException;
 use Throwable;
 use Yii;
-use yii\data\{ActiveDataProvider, Pagination, Sort};
 use yii\inertia\{Inertia, Manager};
 use yii\web\{HttpException, Response};
 
@@ -32,8 +29,8 @@ use function substr;
  * `resources/js/Pages`, and its parameters become serializable props.
  *
  * The `inertia-react` and `inertia-vue` layers bind this class to {@see ViewRendererInterface} in
- * `config/container/frontend.php`. A new page needs an entry in {@see COMPONENTS} and a component with that name; a view
- * without an entry throws {@see InvalidArgumentException}.
+ * `config/extensions/frontend.php`. A new page needs an entry in {@see COMPONENTS} and a component with that name; a
+ * view without an entry throws {@see InvalidArgumentException}.
  *
  * The `site/error` view answers an Inertia visit with the `Site/Error` component and the status of the error, and an
  * `AJAX` request that is not an Inertia visit with the plain-text summary `<name>: <message>`, as the default renderer
@@ -51,13 +48,6 @@ final class InertiaViewRenderer implements ViewRendererInterface
         'site/contact' => 'Site/Contact',
         'site/error' => 'Site/Error',
         'site/home' => 'Site/Index',
-        'user/index' => 'User/Index',
-        'user/login' => 'User/Login',
-        'user/request-password-reset' => 'User/RequestPasswordReset',
-        'user/resend-verification-email' => 'User/ResendVerificationEmail',
-        'user/reset-password' => 'User/ResetPassword',
-        'user/signup' => 'User/Signup',
-        'user/verify-email' => 'User/VerifyEmail',
     ];
     /**
      * Entries of the home page demonstration loaded on scroll, a few at a time.
@@ -144,7 +134,7 @@ final class InertiaViewRenderer implements ViewRendererInterface
             return $this->renderError($component, $params);
         }
 
-        return Inertia::render($component, $this->props($view, $params));
+        return Inertia::render($component, $this->props($view));
     }
 
     /**
@@ -203,17 +193,13 @@ final class InertiaViewRenderer implements ViewRendererInterface
     /**
      * Returns the props of a view.
      *
-     * @param array<string, mixed> $params Parameters of the view.
-     *
      * @return array<string, mixed>
      */
-    private function props(string $view, array $params): array
+    private function props(string $view): array
     {
         return match ($view) {
             'site/contact' => ['supportEmail' => Yii::$app->params['supportEmail'] ?? ''],
             'site/home' => $this->homeProps(),
-            'user/index' => $this->userIndexProps($params),
-            'user/reset-password', 'user/verify-email' => ['token' => $this->stringParam($params, 'token')],
             default => [],
         };
     }
@@ -277,60 +263,5 @@ final class InertiaViewRenderer implements ViewRendererInterface
         }
 
         return $value;
-    }
-
-    /**
-     * Returns the props of the users page: the users of the current page, the pagination, the sort order and the
-     * filters.
-     *
-     * @param array<string, mixed> $params Parameters of the `user/index` view.
-     *
-     * @return array<string, mixed>
-     */
-    private function userIndexProps(array $params): array
-    {
-        $dataProvider = $params['dataProvider'] ?? null;
-        $searchModel = $params['searchModel'] ?? null;
-
-        if (!$dataProvider instanceof ActiveDataProvider || !$searchModel instanceof UserSearch) {
-            throw new InvalidArgumentException(
-                "The 'user/index' view requires an ActiveDataProvider 'dataProvider' and a UserSearch 'searchModel'.",
-            );
-        }
-
-        $users = [];
-
-        foreach ($dataProvider->getModels() as $model) {
-            if ($model instanceof User) {
-                $users[] = [
-                    'id' => $model->id,
-                    'username' => $model->username,
-                    'email' => $model->email,
-                    'status' => $model->status,
-                    'created_at' => $model->created_at,
-                ];
-            }
-        }
-
-        $pagination = $dataProvider->getPagination();
-        $sort = $dataProvider->getSort();
-
-        return [
-            'filters' => [
-                'username' => $searchModel->username,
-                'email' => $searchModel->email,
-                'status' => $searchModel->status,
-            ],
-            'pagination' => [
-                'totalCount' => $dataProvider->getTotalCount(),
-                'pageSize' => $pagination instanceof Pagination ? $pagination->getPageSize() : count($users),
-                'currentPage' => $pagination instanceof Pagination ? $pagination->getPage() + 1 : 1,
-                'pageCount' => $pagination instanceof Pagination ? $pagination->getPageCount() : 1,
-            ],
-            'sort' => [
-                'attributes' => $sort instanceof Sort ? $sort->getAttributeOrders() : [],
-            ],
-            'users' => $users,
-        ];
     }
 }

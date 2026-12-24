@@ -11,9 +11,6 @@ use yii\web\IdentityInterface;
  */
 final readonly class NamelessIdentity implements IdentityInterface
 {
-    /**
-     * @param int $id ID of the identity; the RBAC files of the starter make the ID `1` an administrator.
-     */
     public function __construct(private int $id) {}
 
     public static function findIdentity($id): IdentityInterface|null
