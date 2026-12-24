@@ -137,15 +137,18 @@ ones do not read `config/extensions/`, so take the new ones by hand:
 
 ```bash
 composer require yii2-framework/starter:^0.2 yii2-framework/starter-frontend:^0.2
-vendor/bin/scaffold diff config/web.php                  # shows your changes, to apply them again afterwards
+vendor/bin/scaffold diff config/web.php > web.diff       # your changes, kept to apply them again afterwards
+vendor/bin/scaffold diff config/console.php > console.diff
 vendor/bin/scaffold reapply config/web.php --force
 vendor/bin/scaffold reapply config/console.php --force
 vendor/bin/scaffold prune                                # lists the files that no package ships anymore
 vendor/bin/scaffold prune --force
 ```
 
-Between the first command and the two `reapply`, the pages fail, because the old `config/web.php` names the debugger,
-which is not installed anymore. With an Inertia layer, run `npm run build` at the end.
+The two `reapply` commands replace both files: the saved `diff` outputs, or the history of your repository, are what is
+left of your own changes to them. Between the first command and the two `reapply`, the pages fail, because the old
+`config/web.php` names the debugger, which is not installed anymore. With an Inertia layer, run `npm run build` at the
+end.
 
 `prune --force` deletes the account pages, forms, model and migrations of `0.1` you did not edit; the files you edited
 stay, but nothing links to them. An application that uses those accounts adds an extension that brings its own, such as
