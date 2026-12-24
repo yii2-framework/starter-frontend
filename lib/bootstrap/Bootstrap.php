@@ -18,9 +18,9 @@ use function is_array;
  * Wires Bootstrap 6 into an application built from `yii2-framework/starter`, so the project needs no line for it in
  * `config/web.php`.
  *
- * The `bootstrap` layer registers this class in `config/bootstrap/frontend.php`, which the `config/web.php` of the
- * starter appends to the application `bootstrap` list, so Yii runs it on every web request. A project that does not
- * take the layer never runs it. A setting the application already configures is left as it is.
+ * The `bootstrap` layer registers this class in `config/extensions/frontend.php`, whose `bootstrap` list the
+ * `config/web.php` of the starter appends to its own, so Yii runs it on every web request. A project that does not take
+ * the layer never runs it. A setting the application already configures is left as it is.
  */
 final class Bootstrap implements BootstrapInterface
 {

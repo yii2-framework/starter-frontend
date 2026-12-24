@@ -6,6 +6,7 @@
         "PHPForge\\Vite\\Development\\InlineModuleProviderInterface",
         "PHPForge\\Vite\\Vite",
         "YII_ENV_TEST",
+        "app\\usecases\\shared\\view\\Navigation",
         "yii\\debug\\IpAllowlist",
         "yii\\debug\\Module",
         "yii\\inertia\\Bootstrap",

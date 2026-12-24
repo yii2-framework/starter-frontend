@@ -15,10 +15,9 @@ them, or the `bootstrap` layer, never two.
 ## Add a layer
 
 ```bash
-composer require yii2-framework/starter-frontend:^0.1
+composer require yii2-framework/starter-frontend:^0.2
 vendor/bin/scaffold add yii2-framework/starter-frontend --layer=inertia-react --yes    # or --layer=inertia-vue
 composer update
-php yii migrate
 ```
 
 `add` writes into `composer.json` the requirements of the layer (`php-forge/foxy`, `php-forge/vite`,
@@ -26,24 +25,21 @@ php yii migrate
 `scripts.post-install-cmd` and `scripts.post-update-cmd`. A value the project already has keeps it. Then it writes the
 files:
 
-| Destination                                        | Mode      | Note                                                                                       |
-| -------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------ |
-| `resources/js/**`, `resources/css/app.css`         | `replace` | The client: entry point, layout, components and one page component per view.               |
-| `resources/views/app.php`                          | `replace` | Root view: the HTML document of a full page visit.                                         |
-| `src/usecases/shared/view/InertiaViewRenderer.php` | `replace` | Renders each view of the starter as an Inertia page.                                       |
-| `config/bootstrap/frontend.php`                    | `replace` | Registers the glue class; see [What needs no configuration](#what-needs-no-configuration). |
-| `config/container/frontend.php`                    | `replace` | Binds `ViewRendererInterface` to `InertiaViewRenderer`.                                    |
-| `config/modules/debug-frontend.php`                | `replace` | Adds the Inertia and Vite panels to the debugger in the `dev` environment.                 |
-| `public/favicon.svg`, `public/favicon.ico`         | `replace` | Updated until you replace them.                                                            |
-| `public/og.png`                                    | `replace` | Image of the link previews the root view declares.                                         |
-| `vite.config.js`                                   | `replace` | Build of `resources/js` into `public/build`, and the development server.                   |
-| `package.json`                                     | `append`  | Scripts `build` and `dev`, the npm packages of the client; your entries stay.              |
-| `.gitignore`                                       | `append`  | Adds `foxy.lock`, `node_modules`, `/public/build` and `/public/hot`; your lines stay.      |
+| Destination                                        | Mode      | Note                                                                                  |
+| -------------------------------------------------- | --------- | ------------------------------------------------------------------------------------- |
+| `resources/js/**`, `resources/css/app.css`         | `replace` | The client: entry point, layout, components and one page component per view.          |
+| `resources/views/app.php`                          | `replace` | Root view: the HTML document of a full page visit.                                    |
+| `src/usecases/shared/view/InertiaViewRenderer.php` | `replace` | Renders each view of the starter as an Inertia page.                                  |
+| `config/extensions/frontend.php`                   | `replace` | The configuration; see [What needs no configuration](#what-needs-no-configuration).   |
+| `public/favicon.svg`, `public/favicon.ico`         | `replace` | Updated until you replace them.                                                       |
+| `public/og.png`                                    | `replace` | Image of the link previews the root view declares.                                    |
+| `vite.config.js`                                   | `replace` | Build of `resources/js` into `public/build`, and the development server.              |
+| `package.json`                                     | `append`  | Scripts `build` and `dev`, the npm packages of the client; your entries stay.         |
+| `.gitignore`                                       | `append`  | Adds `foxy.lock`, `node_modules`, `/public/build` and `/public/hot`; your lines stay. |
 
 `composer update` installs the packages; Foxy then runs `npm install`, and the `post-update-cmd` script builds the
 client into `public/build`, so the application renders right after it. `composer install` builds it the same way through
-`post-install-cmd`, so a fresh clone, where `public/build` is ignored by Git, needs no extra step. The views of the
-starter under `resources/views/` stay in the project and are not read: every page comes from the client.
+`post-install-cmd`, so a fresh clone, where `public/build` is ignored by Git, needs no extra step.
 
 Both scripts need `npm` on the machine that runs Composer, and the tools of the build (Vite, its plugins and Tailwind
 CSS) are ordinary `dependencies` in `package.json`, so `npm install` also brings them when `NODE_ENV` is `production`.
@@ -73,10 +69,11 @@ together. The browser loads the client from that address directly, so with a run
 
 ## What needs no configuration
 
-`config/bootstrap/frontend.php` returns the glue class of this package,
-`yii2\framework\starter\frontend\inertia\Bootstrap`, with the entry point of the layer and, for React, the React Refresh
-preamble the development server needs. `config/web.php` of the starter appends it to the `bootstrap` list, so Yii runs
-it on every web request, also in a worker. It registers:
+The layer brings one configuration file, `config/extensions/frontend.php`, which `config/web.php` of the starter merges
+by itself. It binds `ViewRendererInterface` to `InertiaViewRenderer`, adds the panels of the [debugger](#debugger), and
+adds the glue class of this package, `yii2\framework\starter\frontend\inertia\Bootstrap`, to the `bootstrap` list, with
+the entry point of the layer and, for React, the React Refresh preamble the development server needs. Yii runs the class
+on every web request, also in a worker. It registers:
 
 - the `inertia` component (`yii\inertia\Manager`) with `resources/views/app.php` as the root view, the asset version and
   the shared props below;
@@ -87,43 +84,69 @@ A component the application configures itself is left as it is.
 
 | Shared prop      | Value                                                                                                     |
 | ---------------- | --------------------------------------------------------------------------------------------------------- |
+| `accountRoutes`  | The `index`, `login`, `logout` and `signup` routes, each `null` while no extension declares it.           |
 | `appName`        | `Yii::$app->name`.                                                                                        |
 | `auth`           | `isGuest`, and `user` with the `id`, `username` and `email` of the signed-in identity, never the record.  |
-| `canAccessDebug` | Whether the `allowedIPs` and `allowedHosts` of the debugger accept the visitor.                           |
+| `canAccessDebug` | Whether the debugger accepts the address of the visitor; `false` in a project without one.                |
 | `csrfToken`      | The CSRF token of the request; see [CSRF](#csrf).                                                         |
 | `navigation`     | The entries of the main navigation, as `Navigation::items()` of the starter returns them for the visitor. |
 
 Flash messages arrive in the top-level `flash` field of the page, not in its props, and validation errors in
 `props.errors`; the actions of the starter already set both.
 
+## Account links
+
+The layers ship no account pages: the extension that brings the accounts, such as [`yii2-extensions/user`][user],
+renders its own and [declares their routes][account-links]. The navigation shows the sign-up, sign-in and account list
+entries of `navigation`, and the sign-out button when `accountRoutes.logout` is declared. The home page offers the
+account page the visitor can open next, or the contact form when there is none. A project without accounts therefore
+shows no account link.
+
+These links are plain anchors, and the sign-out button is a plain form with the CSRF token, not Inertia visits: the
+pages of an extension are HTML pages, which an Inertia visit would show in the error dialog of the client.
+
 ## Pages
 
 `InertiaViewRenderer` maps every view of the [view contract][contract] of the starter to a page component under
-`resources/js/Pages`, and turns its parameters into props: the users, pagination, sort order and filters of
-`user/index`, the token of `user/reset-password` and `user/verify-email`, and the status, name and message of
-`site/error`. The home page keeps the infinite scroll demonstration of Inertia, whose props the renderer produces. To
-add a page, add an entry to `InertiaViewRenderer::COMPONENTS` and a component with that name.
+`resources/js/Pages`, and produces its props: the `supportEmail` parameter for `site/contact`, the status, name and
+message of the error for `site/error`, and the infinite scroll demonstration of Inertia for `site/home`. To add a page,
+add an entry to `InertiaViewRenderer::COMPONENTS` and a component with that name.
 
 `site/error` answers an Inertia visit with the `Site/Error` component and the status of the error, a full page visit
 with the same component in the root view, and an `AJAX` request that is not an Inertia visit with the plain-text summary
 the default renderer of the starter gives.
 
-The forms post nested objects, for example `{"LoginForm": {"username": "..."}}`, which `Model::load()` reads with the
-form name of the starter's models.
+The contact form posts a nested object, `{"ContactForm": {"name": "..."}}`, which `Model::load()` reads with the form
+name of the starter's model.
 
 ## CSRF
 
 The request class of Yii stays as it is: the `yii\inertia\web\Request` class the Inertia library offers fails under the
 worker runtimes of `yii2-extensions/psr-bridge`. Instead the client sends the token in the `X-CSRF-Token` header Yii
 reads. It takes the token from the `csrf-token` meta tag of the first page, and from the `csrfToken` shared prop of
-every page after it, because Yii issues a new token when the visitor signs in and the meta tag is not loaded again.
+every page after it, because Yii issues a new token when the visitor signs in and the meta tag is not loaded again. The
+sign-out form sends the same token in the field that the `csrf-param` meta tag names.
 
 ## Debugger
 
-`config/modules/debug-frontend.php` registers the Inertia and Vite collectors and panels of `yii2-extensions/debug` with
-string keys, and hands each collector to the component that emits its events. `config/web.php` of the starter merges it
-into the `debug` module and drops the module outside the `dev` environment. The file sets no `allowedIPs`: the runtime
-layer that serves the application decides which addresses reach the debugger.
+The starter has no debugger; a project adds `yii2-extensions/debug` with a file of its own, such as
+`config/extensions/debug.php`:
+
+```php
+return [
+    'bootstrap' => ['debug'],
+    'modules' => [
+        'debug' => ['class' => \yii\debug\Module::class],
+    ],
+];
+```
+
+`config/extensions/frontend.php` then adds the Inertia and Vite collectors and panels to it, and hands each collector to
+the component that emits its events. The starter drops the module outside the `dev` environment. The file of the layer
+sets no `class` and no `allowedIPs`: another file decides whether there is a debugger, and which addresses reach it.
+
+Without the package, the file adds nothing. With the package installed and no file that declares the module, the pages
+work and offer no debugger, but `/debug` answers `500` in `dev`: the module has options and no class.
 
 ## Switching layers and removing a layer
 
@@ -150,8 +173,10 @@ Review by hand what stays:
   `remove` names each value and leaves it. Take `npm run build --if-present` out of the two script lists before the next
   Composer run, or the build fails once `prune` has deleted `vite.config.js`.
 
+[account-links]: https://github.com/yii2-framework/starter/blob/main/docs/configuration.md#account-links
 [contract]: https://github.com/yii2-framework/starter/blob/main/docs/frontend-overlays.md#view-contract
 [foxy]: https://github.com/php-forge/foxy
 [inertia]: https://inertiajs.com
 [starter]: https://github.com/yii2-framework/starter
+[user]: https://github.com/yii2-extensions/user
 [vite]: https://vite.dev

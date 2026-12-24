@@ -30,20 +30,10 @@ final class InertiaViewRendererProvider
                 ['exception' => new RuntimeException('Boom.'), 'message' => 'Boom.'],
                 "The view requires a string 'name' parameter.",
             ],
-            'token page without a token' => [
-                'user/reset-password',
-                [],
-                "The view requires a string 'token' parameter.",
-            ],
             'unknown view' => [
                 'site/missing',
                 [],
                 "No Inertia page component is mapped for the 'site/missing' view.",
-            ],
-            'users page without a data provider' => [
-                'user/index',
-                ['searchModel' => null],
-                "The 'user/index' view requires an ActiveDataProvider 'dataProvider' and a UserSearch 'searchModel'.",
             ],
         ];
     }

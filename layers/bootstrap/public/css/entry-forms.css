@@ -1,4 +1,4 @@
-/* Account forms and the contact composer use the shared application palette and focus ring. */
+/* The contact composer uses the shared application palette and focus ring. */
 @layer custom {
   .site-page:has(> .entry-form) { padding-block: 1rem 1.5rem; }
   .site-page:has(> .entry-form) .breadcrumb { margin-bottom: 1rem; }
@@ -27,13 +27,6 @@
     margin: 0;
     font: 650 clamp(2rem, 3vw, 2.65rem)/1.08 var(--yb-font-display);
     letter-spacing: -0.045em;
-  }
-
-  .entry-heading p,
-  .entry-footer {
-    margin: 0.5rem 0 0;
-    color: var(--yb-muted);
-    font-size: 0.975rem;
   }
 
   .entry-fields { display: grid; gap: 0.9rem; align-items: start; }
@@ -79,9 +72,6 @@
   .entry-fields .form-text { color: var(--yb-muted); }
   .entry-fields .form-field:has(.is-invalid) > .invalid-feedback { display: block; }
   .entry-actions button { min-height: 46px; font-weight: 600; }
-  .entry-footer { margin-top: 1.15rem; }
-  .entry-footer p { margin: 0; }
-  .entry-footer .entry-links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .5rem; }
 
   .entry-contact { --entry-width: 39rem; }
   .entry-contact .entry-heading { margin-bottom: 1rem; }

@@ -4,21 +4,25 @@ declare(strict_types=1);
 
 namespace yii2\framework\starter\frontend\tests\support;
 
-use app\usecases\shared\user\User;
 use app\usecases\shared\view\InertiaViewRenderer;
-use PHPUnit\Framework\Attributes\DataProviderExternal;
-use RuntimeException;
+use PHPUnit\Framework\Attributes\{DataProviderExternal, RunInSeparateProcess};
+use yii\debug\Module as DebugModule;
 use yii\helpers\ArrayHelper;
 use yii2\framework\starter\frontend\tests\Provider\InertiaPagesProvider;
 
 use function array_diff;
 use function array_key_exists;
 use function array_values;
+use function class_exists;
 use function hash;
 use function is_array;
 use function json_decode;
 use function preg_match;
+use function spl_autoload_functions;
+use function spl_autoload_register;
+use function spl_autoload_unregister;
 use function str_contains;
+use function str_starts_with;
 
 /**
  * Functional tests for an Inertia layer: the actions of the starter render their views through
@@ -29,42 +33,46 @@ use function str_contains;
 abstract class InertiaPagesTestCase extends InertiaTestCase
 {
     /**
+     * Entries of the navigation every visitor gets.
+     */
+    private const array NAVIGATION = [
+        ['label' => 'About', 'route' => '/site/about'],
+        ['label' => 'Contact', 'route' => '/site/contact'],
+    ];
+    /**
      * Shared props every page carries.
      */
-    private const array SHARED_PROPS = ['appName', 'auth', 'canAccessDebug', 'csrfToken', 'errors', 'navigation'];
+    private const array SHARED_PROPS = [
+        'accountRoutes',
+        'appName',
+        'auth',
+        'canAccessDebug',
+        'csrfToken',
+        'errors',
+        'navigation',
+    ];
 
-    public function testAdministratorGetsTheUsersPageAndTheUsersEntry(): void
+    public function testAdministratorGetsTheUsersEntryAndTheAccountRoutes(): void
     {
-        $this->login('admin', 'admin');
-
-        // other tests of the class add users, so the list is filtered.
-        $page = $this->inertia('GET', '/user/index?UserSearch%5Busername%5D=admin&sort=-username');
+        $page = $this->homePageAfterSignIn(1);
 
         self::assertSame(
             [
-                'User/Index',
-                ['admin'],
-                ['totalCount' => 1, 'pageSize' => 10, 'currentPage' => 1, 'pageCount' => 1],
-                ['attributes' => ['username' => SORT_DESC]],
-                ['username' => 'admin', 'email' => null, 'status' => null],
-                ['created_at', 'email', 'id', 'status', 'username'],
-                ['isGuest' => false, 'user' => ['id' => 1, 'username' => 'admin', 'email' => 'admin@example.com']],
+                ['isGuest' => false, 'user' => ['email' => 'admin@example.com', 'id' => 1, 'username' => 'admin']],
+                [
+                    'index' => '/account/admin',
+                    'login' => '/account/login',
+                    'logout' => '/account/logout',
+                    'signup' => '/account/register',
+                ],
+                [...self::NAVIGATION, ['label' => 'Users', 'route' => '/account/admin']],
             ],
             [
-                self::at($page, 'component'),
-                [self::at($page, 'props.users.0.username')],
-                self::at($page, 'props.pagination'),
-                self::at($page, 'props.sort'),
-                self::at($page, 'props.filters'),
-                self::keysAt($page, 'props.users.0'),
                 self::at($page, 'props.auth'),
+                self::at($page, 'props.accountRoutes'),
+                self::at($page, 'props.navigation'),
             ],
-            'The users page should list the users with their pagination, sort order and filters.',
-        );
-        self::assertContains(
-            ['label' => 'Users', 'route' => '/user/index'],
-            (array) self::at($page, 'props.navigation'),
-            "Navigation must offer the 'Users' entry.",
+            'The user, the declared routes and the account list should be set.',
         );
     }
 
@@ -76,6 +84,15 @@ abstract class InertiaPagesTestCase extends InertiaTestCase
             [404, 'Not Found (#404): Page not found.'],
             [$response->statusCode, $response->content],
             'Body must be the plain-text summary with the status of the error.',
+        );
+    }
+
+    public function testContactPageCarriesTheSupportAddressOfTheParameters(): void
+    {
+        self::assertSame(
+            'support@example.com',
+            self::at($this->inertia('GET', '/site/contact'), 'props.supportEmail'),
+            'The address must come from the parameters of the starter.',
         );
     }
 
@@ -145,6 +162,17 @@ abstract class InertiaPagesTestCase extends InertiaTestCase
             'localhost:5173',
             $html,
             'The development server must not be used without the hot file.',
+        );
+    }
+
+    public function testGuestOfAProjectWithoutAccountsGetsNoAccountRouteAndNoAccountEntry(): void
+    {
+        $page = $this->inertia('GET', '/');
+
+        self::assertSame(
+            [['index' => null, 'login' => null, 'logout' => null, 'signup' => null], self::NAVIGATION],
+            [self::at($page, 'props.accountRoutes'), self::at($page, 'props.navigation')],
+            "Every route must be 'null' and no account entry offered.",
         );
     }
 
@@ -249,19 +277,6 @@ abstract class InertiaPagesTestCase extends InertiaTestCase
         );
     }
 
-    public function testLoginWithANestedFormBodyRedirectsAndSignsTheUserIn(): void
-    {
-        $status = $this->login('admin', 'admin');
-
-        $page = $this->inertia('GET', '/');
-
-        self::assertSame(
-            [302, ['isGuest' => false, 'user' => ['id' => 1, 'username' => 'admin', 'email' => 'admin@example.com']]],
-            [$status, self::at($page, 'props.auth')],
-            'The login should redirect and the next page should carry the user.',
-        );
-    }
-
     public function testMissingPageOnAFullVisitRendersTheErrorComponentInTheRootView(): void
     {
         $response = $this->request('GET', '/missing-page');
@@ -278,45 +293,54 @@ abstract class InertiaPagesTestCase extends InertiaTestCase
         );
     }
 
-    public function testSignedInUserWithoutThePermissionGetsTheForbiddenErrorPage(): void
+    #[RunInSeparateProcess]
+    public function testProjectWithoutTheDebuggerPackageGetsNoDebuggerOptions(): void
     {
-        $this->createUser('member', User::STATUS_ACTIVE);
-        $this->login('member', 'member-password');
+        // the package is a development requirement here: no autoloader of this process finds its classes, whether
+        // Composer maps them by prefix or, optimized, by class.
+        foreach (spl_autoload_functions() as $loader) {
+            spl_autoload_unregister($loader);
+            spl_autoload_register(
+                static function (string $class) use ($loader): void {
+                    if (!str_starts_with($class, 'PHPForge\\Debug\\') && !str_starts_with($class, 'yii\\debug\\')) {
+                        $loader($class);
+                    }
+                },
+            );
+        }
 
-        $response = $this->request('GET', '/user/index', [], self::inertiaHeaders());
-
-        $page = json_decode((string) $response->content, true);
+        $installed = class_exists(DebugModule::class);
+        $page = $this->inertia('GET', '/');
 
         self::assertSame(
-            [403, 'Site/Error', 403],
-            [
-                $response->statusCode,
-                is_array($page) ? self::at($page, 'component') : null,
-                is_array($page) ? self::at($page, 'props.status') : null,
-            ],
-            'The error page component should carry the forbidden status.',
+            [false, [], false],
+            [$installed, self::config()['modules'] ?? null, self::at($page, 'props.canAccessDebug')],
+            'The page should render, without a debugger and without options for one.',
         );
     }
 
-    public function testTokenPagesCarryTheirToken(): void
+    public function testSignedInUserWithoutThePermissionGetsNoUsersEntry(): void
     {
-        // a verification link is for an account that is not active yet, a password reset link for an active one.
-        $pending = $this->createUser('pending', User::STATUS_INACTIVE);
-        $active = $this->createUser('active', User::STATUS_ACTIVE);
-
-        $verify = $this->inertia('GET', "/user/verify-email?token={$pending->verification_token}");
-        $reset = $this->inertia('GET', "/user/reset-password?token={$active->password_reset_token}");
+        $page = $this->homePageAfterSignIn(2);
 
         self::assertSame(
+            ['member', self::NAVIGATION],
+            [self::at($page, 'props.auth.user.username'), self::at($page, 'props.navigation')],
+            'Only the entries of every visitor should be offered.',
+        );
+    }
+
+    public function testUndeclaredDebuggerIsNotOfferedAlthoughItsPackageIsInstalled(): void
+    {
+        $page = $this->inertia('GET', '/');
+
+        self::assertSame(
+            [true, false],
             [
-                ['User/VerifyEmail', $pending->verification_token],
-                ['User/ResetPassword', $active->password_reset_token],
+                ArrayHelper::keyExists('debug', (array) (self::config()['modules'] ?? [])),
+                self::at($page, 'props.canAccessDebug'),
             ],
-            [
-                [self::at($verify, 'component'), self::at($verify, 'props.token')],
-                [self::at($reset, 'component'), self::at($reset, 'props.token')],
-            ],
-            'Each page should carry the token of its link.',
+            'Options for a debugger that no file declares must not break a page.',
         );
     }
 
@@ -339,46 +363,21 @@ abstract class InertiaPagesTestCase extends InertiaTestCase
     abstract protected static function reactRefresh(): bool;
 
     /**
-     * Creates a user with a password of `<username>-password` and fresh verification and password reset tokens.
+     * Signs in at the account pages of `tests/support/accounts.php` and returns the home page.
+     *
+     * @return array<string, mixed>
      */
-    private function createUser(string $username, int $status): User
+    private function homePageAfterSignIn(int $id): array
     {
-        self::createApplication();
+        /** @var array<string, mixed> $accounts */
+        $accounts = require __DIR__ . '/accounts.php';
 
-        $user = new User();
+        self::$extensions[] = $accounts;
 
-        $user->username = $username;
-        $user->email = "{$username}@example.com";
-        $user->status = $status;
+        $this->request('POST', "/account/login?id={$id}", [], self::inertiaHeaders());
 
-        $user->setPassword("{$username}-password");
-        $user->generateAuthKey();
-        $user->generateEmailVerificationToken();
-        $user->generatePasswordResetToken();
-
-        if (!$user->save()) {
-            throw new RuntimeException(
-                "Unable to create the user '{$username}'.",
-            );
-        }
-
-        return $user;
+        return $this->inertia('GET', '/');
     }
-
-    /**
-     * Posts the login form as the Inertia client of the layer posts it, a nested `LoginForm` object, and returns the
-     * status of the response.
-     */
-    private function login(string $username, string $password): int
-    {
-        return $this->request(
-            'POST',
-            '/user/login',
-            ['LoginForm' => ['username' => $username, 'password' => $password, 'rememberMe' => false]],
-            self::inertiaHeaders(),
-        )->statusCode;
-    }
-
 
     /**
      * Returns the props of a page without the shared props.

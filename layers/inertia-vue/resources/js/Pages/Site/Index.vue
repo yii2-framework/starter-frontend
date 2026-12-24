@@ -36,26 +36,58 @@ const debugDemo = {
     inertia: false,
 };
 
-const accountDemo = computed(() => {
-    if (page.props.auth.isGuest) {
-        return {
-            href: "/user/signup",
-            label: "Create an account",
-        };
-    }
-
-    if (page.props.navigation.some((item) => item.route === "/user/index")) {
-        return {
-            href: "/user/index",
-            label: "Open user console",
-        };
-    }
-
-    return {
-        href: "/site/about",
-        label: "Read the project overview",
-    };
+const accountDemo = (href, label) => ({
+    eyebrow: "Identity",
+    title: "Account flow",
+    description:
+        "Follow server-side validation through signup, verification, login, and password recovery.",
+    href,
+    label,
+    inertia: false,
 });
+
+const contactDemo = {
+    eyebrow: "Forms",
+    title: "Contact form",
+    description:
+        "Send a message and follow server-side validation, the redirect, and the flash message it leaves.",
+    href: "/site/contact",
+    label: "Open the contact form",
+    inertia: true,
+};
+
+/**
+ * Returns the account page the visitor can open next, or the contact form when there is none: an application without
+ * accounts declares no account route, and each route may be `null`.
+ *
+ * The account pages may be plain HTML pages of another module, so their links are not Inertia visits.
+ */
+const resolveApplicationDemo = (auth, navigation, accountRoutes) => {
+    const { index, login, signup } = accountRoutes;
+
+    if (auth.isGuest && signup !== null) {
+        return accountDemo(signup, "Create an account");
+    }
+
+    if (auth.isGuest && login !== null) {
+        return accountDemo(login, "Sign in");
+    }
+
+    // the server lists the account page only for a visitor who may open it.
+    if (navigation.some((item) => item.route === index)) {
+        return accountDemo(index, "Open user console");
+    }
+
+    return contactDemo;
+};
+
+const applicationDemo = computed(() =>
+    resolveApplicationDemo(
+        page.props.auth,
+        page.props.navigation,
+        page.props.accountRoutes,
+    ),
+);
 
 const releaseProofs = [
     {
@@ -175,15 +207,7 @@ const stack = [
 ];
 
 const demos = computed(() => [
-    {
-        eyebrow: "Identity",
-        title: "Account flow",
-        description:
-            "Follow server-side validation through signup, verification, login, and password recovery.",
-        href: accountDemo.value.href,
-        label: accountDemo.value.label,
-        inertia: true,
-    },
+    applicationDemo.value,
     ...(page.props.canAccessDebug ? [debugDemo] : []),
     {
         eyebrow: "Source",
@@ -249,13 +273,14 @@ const replayRequest = () => {
                     >
                         Explore 22.0
                     </a>
-                    <Link
+                    <component
+                        :is="applicationDemo.inertia ? Link : 'a'"
                         class="release-button release-button--quiet"
-                        :href="accountDemo.href"
-                        prefetch
+                        :href="applicationDemo.href"
+                        :prefetch="applicationDemo.inertia || undefined"
                     >
                         Run the application
-                    </Link>
+                    </component>
                 </div>
 
                 <p class="release-note">

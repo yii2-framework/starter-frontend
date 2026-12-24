@@ -10,7 +10,7 @@ use RuntimeException;
 use Yii;
 use yii\inertia\Manager;
 use yii2\extensions\psrbridge\http\Application;
-use yii2\framework\starter\frontend\tests\support\InertiaTestCase;
+use yii2\framework\starter\frontend\tests\support\{InertiaTestCase, MemberIdentity};
 
 use function explode;
 use function hash;
@@ -36,7 +36,7 @@ use function urldecode;
 final class InertiaWorkerTest extends InertiaTestCase
 {
     /**
-     * @var Application<\app\usecases\shared\user\User>|null
+     * @var Application<MemberIdentity>|null
      */
     private Application|null $app = null;
     /**
@@ -49,17 +49,15 @@ final class InertiaWorkerTest extends InertiaTestCase
 
     public function testCsrfTokenIsCheckedAndRotatedOnSignIn(): void
     {
-        $token = $this->token('first', '/user/login');
+        $token = $this->token('first', '/');
 
-        $login = ['LoginForm' => ['username' => 'admin', 'password' => 'admin', 'rememberMe' => false]];
-
-        $withoutHeader = $this->handle('first', 'POST', '/user/login', $login)->getStatusCode();
-        $withHeader = $this->handle('first', 'POST', '/user/login', $login, ['X-CSRF-Token' => $token])->getStatusCode();
+        $withoutHeader = $this->handle('first', 'POST', '/account/login')->getStatusCode();
+        $withHeader = $this->handle('first', 'POST', '/account/login', [], ['X-CSRF-Token' => $token])->getStatusCode();
 
         $rotated = $this->token('first', '/');
 
-        $stale = $this->handle('first', 'POST', '/user/logout', [], ['X-CSRF-Token' => $token])->getStatusCode();
-        $current = $this->handle('first', 'POST', '/user/logout', [], ['X-CSRF-Token' => $rotated])->getStatusCode();
+        $stale = $this->handle('first', 'POST', '/account/logout', [], ['X-CSRF-Token' => $token])->getStatusCode();
+        $current = $this->handle('first', 'POST', '/account/logout', [], ['X-CSRF-Token' => $rotated])->getStatusCode();
 
         self::assertSame(
             [400, 302, true, 400, 302],
@@ -105,15 +103,9 @@ final class InertiaWorkerTest extends InertiaTestCase
 
     public function testSharedPropsAndTheSignedInUserDoNotReachTheNextRequest(): void
     {
-        $token = $this->token('first', '/user/login');
+        $token = $this->token('first', '/');
 
-        $this->handle(
-            'first',
-            'POST',
-            '/user/login',
-            ['LoginForm' => ['username' => 'admin', 'password' => 'admin', 'rememberMe' => false]],
-            ['X-CSRF-Token' => $token],
-        );
+        $this->handle('first', 'POST', '/account/login', [], ['X-CSRF-Token' => $token]);
 
         $admin = $this->page('first', '/', ['X-Share' => 'leak']);
         $guest = $this->page('second', '/');
@@ -128,6 +120,24 @@ final class InertiaWorkerTest extends InertiaTestCase
                 self::at($guest, 'props.auth.user'),
             ],
             'The prop shared and the user signed in by one request must not reach the next visitor.',
+        );
+    }
+
+    public function testSignOutFormSendsTheTokenInTheBody(): void
+    {
+        $token = $this->token('first', '/');
+
+        $this->handle('first', 'POST', '/account/login', [], ['X-CSRF-Token' => $token]);
+
+        $body = ['_csrf' => $this->token('first', '/')];
+
+        // the form is not an Inertia visit, so its answer is a redirect the browser follows.
+        $signOut = $this->handle('first', 'POST', '/account/logout', $body, inertia: false)->getStatusCode();
+
+        self::assertSame(
+            [302, true],
+            [$signOut, self::at($this->page('first', '/'), 'props.auth.isGuest')],
+            'The token of the page should be accepted as a form field and the visitor signed out.',
         );
     }
 
@@ -186,6 +196,11 @@ final class InertiaWorkerTest extends InertiaTestCase
         $this->sessionCookies = (string) ini_get('session.use_cookies');
 
         ini_set('session.use_cookies', '0');
+
+        /** @var array<string, mixed> $accounts */
+        $accounts = require __DIR__ . '/support/accounts.php';
+
+        self::$extensions[] = $accounts;
 
         $this->cookies = [];
         $this->app = new Application(self::workerConfig());

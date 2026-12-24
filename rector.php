@@ -14,7 +14,6 @@ return static function (RectorConfig $rectorConfig): void {
             __DIR__ . '/lib',
             __DIR__ . '/layers/bootstrap/config',
             __DIR__ . '/layers/bootstrap/src',
-            __DIR__ . '/layers/inertia/config',
             __DIR__ . '/layers/inertia/src',
             __DIR__ . '/layers/inertia-react/config',
             __DIR__ . '/layers/inertia-vue/config',

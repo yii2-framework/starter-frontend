@@ -19,7 +19,7 @@ use yii2\extensions\bootstrap6\asset\BootstrapAsset;
  * stylesheet.
  *
  * The bundle loads no jQuery. Widgets that need the Bootstrap 6 JavaScript module register it themselves, and pages that
- * need the jQuery client scripts (forms, the users grid, the CAPTCHA) receive them from `yiisoft/yii2-jquery`.
+ * need the jQuery client scripts, such as the ones with forms, receive them from `yiisoft/yii2-jquery`.
  */
 final class AppAsset extends AssetBundle
 {

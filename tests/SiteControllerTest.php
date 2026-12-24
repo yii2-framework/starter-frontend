@@ -98,6 +98,11 @@ final class SiteControllerTest extends WebTestCase
             'Hero heading must render.',
         );
         self::assertStringContainsString(
+            'href="/site/home#changes">What changed</a>',
+            $response->content,
+            'The home sections must be linked.',
+        );
+        self::assertStringContainsString(
             '<code>/quote</code>',
             $response->content,
             'Endpoint console must render.',

@@ -43,31 +43,35 @@ This package is a [`php-forge/scaffold`][scaffold] provider for the frontend of 
 
 `scaffold.json` declares everything a layer brings, so nothing about it is written anywhere else. The `bootstrap` layer:
 
-- extends the starter, so its files are applied after the ones of the base application and win the paths both ship.
-  Everything else, the actions, the forms, the migrations and the configuration, stays the base's;
-- copies the views of every page under `resources/views`, written with the Bootstrap 6 widgets and named as the starter
+- extends the starter, which ships no pages: the layer owns the home, about, contact and error pages and the layout.
+  Everything else, the actions, the contact form and the configuration, stays the base's;
+- copies the views of those pages under `resources/views`, written with the Bootstrap 6 widgets and named as the starter
   names them; the asset bundles, widgets and two demonstration actions under `src`; the stylesheets and scripts under
   `public/css` and `public/js`; the favicon; two lines for `.gitignore`; and the npm packages of the fonts in
   `package.json`;
-- adds `config/bootstrap/frontend.php`, which registers the glue class of this package in the application `bootstrap`
-  list through the extension point of the starter. The class sets the default parameters the views read, the `@npm`
-  alias, the jQuery client scripts, the client script of the Bootstrap 6 form and the minified Bootstrap bundles. A
-  setting the application already configures is left as it is;
+- adds `config/extensions/frontend.php`, the one configuration file of the layer, which `config/web.php` of the starter
+  merges by itself. It registers the glue class of this package in the application `bootstrap` list. The class sets the
+  default parameters the views read, the `@npm` alias, the jQuery client scripts, the client script of the Bootstrap 6
+  form and the minified Bootstrap bundles. A setting the application already configures is left as it is;
 - requires `yii2-extensions/bootstrap6`, `yiisoft/yii2-jquery` and [`php-forge/foxy`][foxy], and allows the Foxy plugin,
   which installs Bootstrap 6 and the three self-hosted fonts in `node_modules/`.
 
 The `inertia-react` and `inertia-vue` layers share one renderer and one glue class, and differ only in the client:
 
-- they extend the starter too, and keep its actions, forms, migrations and configuration;
-- they bind `InertiaViewRenderer`, which renders every view of the starter as a page component of the client, and add
-  the root view, the client sources under `resources/js`, `vite.config.js`, the npm packages in `package.json`, and the
-  Inertia and Vite panels of the debugger;
-- they register the glue class in `config/bootstrap/frontend.php`: it sets up the `inertia` and `vite` components, the
-  shared props and the asset version, and loads the client from the Vite development server while `npm run dev` runs,
-  from the build otherwise;
+- they extend the starter too, and keep its actions, contact form and configuration;
+- they add `InertiaViewRenderer`, which renders every view of the starter as a page component of the client, the root
+  view, the client sources under `resources/js`, `vite.config.js` and the npm packages in `package.json`;
+- their `config/extensions/frontend.php` binds that renderer, adds the Inertia and Vite panels to the debugger of a
+  project that has one, and registers the glue class: it sets up the `inertia` and `vite` components, the shared props
+  and the asset version, and loads the client from the Vite development server while `npm run dev` runs, from the build
+  otherwise;
 - they require [`yii2-extensions/inertia`][inertia], [`php-forge/vite`][vite] and Foxy, and add
   `npm run build --if-present` to `post-install-cmd` and `post-update-cmd`, so `composer install` and `composer update`
   build the client.
+
+No layer ships account pages: they belong to the extension that brings the accounts, such as
+[`yii2-extensions/user`][user], which renders its own. Every layer links to the account routes such an extension
+declares, and shows no account link in a project without one.
 
 ## Quick start
 
@@ -75,7 +79,7 @@ Start from an application created with `yii2-framework/starter`, which brings `p
 layer, `bootstrap`, `inertia-react` or `inertia-vue`:
 
 ```bash
-composer require yii2-framework/starter-frontend:^0.1
+composer require yii2-framework/starter-frontend:^0.2
 vendor/bin/scaffold add yii2-framework/starter-frontend --layer=bootstrap          # shows the plan
 vendor/bin/scaffold add yii2-framework/starter-frontend --layer=bootstrap --yes    # applies it and writes the files
 composer update
@@ -146,4 +150,5 @@ The hosted documentation covers Yii 22.0. If it does not match the installed rev
 [inertia]: https://github.com/yii2-extensions/inertia
 [scaffold]: https://github.com/php-forge/scaffold
 [starter]: https://github.com/yii2-framework/starter
+[user]: https://github.com/yii2-extensions/user
 [vite]: https://github.com/php-forge/vite

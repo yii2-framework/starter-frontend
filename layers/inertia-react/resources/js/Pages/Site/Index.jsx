@@ -138,41 +138,62 @@ const debugDemo = {
     inertia: false,
 };
 
-const resolveAccountDemo = (auth, navigation) => {
-    if (auth.isGuest) {
-        return {
-            href: "/user/signup",
-            label: "Create an account",
-        };
+const accountDemo = (href, label) => ({
+    eyebrow: "Identity",
+    title: "Account flow",
+    description:
+        "Follow server-side validation through signup, verification, login, and password recovery.",
+    href,
+    label,
+    inertia: false,
+});
+
+const contactDemo = {
+    eyebrow: "Forms",
+    title: "Contact form",
+    description:
+        "Send a message and follow server-side validation, the redirect, and the flash message it leaves.",
+    href: "/site/contact",
+    label: "Open the contact form",
+    inertia: true,
+};
+
+/**
+ * Returns the account page the visitor can open next, or the contact form when there is none: an application without
+ * accounts declares no account route, and each route may be `null`.
+ *
+ * The account pages may be plain HTML pages of another module, so their links are not Inertia visits.
+ */
+const resolveApplicationDemo = (auth, navigation, accountRoutes) => {
+    const { index, login, signup } = accountRoutes;
+
+    if (auth.isGuest && signup !== null) {
+        return accountDemo(signup, "Create an account");
     }
 
-    if (navigation.some((item) => item.route === "/user/index")) {
-        return {
-            href: "/user/index",
-            label: "Open user console",
-        };
+    if (auth.isGuest && login !== null) {
+        return accountDemo(login, "Sign in");
     }
 
-    return {
-        href: "/site/about",
-        label: "Read the project overview",
-    };
+    // the server lists the account page only for a visitor who may open it.
+    if (navigation.some((item) => item.route === index)) {
+        return accountDemo(index, "Open user console");
+    }
+
+    return contactDemo;
 };
 
 export default function Index({ protocolFeed, runtime }) {
     const { props, url } = usePage();
     const [refreshing, setRefreshing] = useState(false);
-    const accountDemo = resolveAccountDemo(props.auth, props.navigation);
+    const applicationDemo = resolveApplicationDemo(
+        props.auth,
+        props.navigation,
+        props.accountRoutes,
+    );
+    const ApplicationLink = applicationDemo.inertia ? Link : "a";
     const demos = [
-        {
-            eyebrow: "Identity",
-            title: "Account flow",
-            description:
-                "Follow server-side validation through signup, verification, login, and password recovery.",
-            href: accountDemo.href,
-            label: accountDemo.label,
-            inertia: true,
-        },
+        applicationDemo,
         ...(props.canAccessDebug ? [debugDemo] : []),
         {
             eyebrow: "Source",
@@ -238,13 +259,13 @@ export default function Index({ protocolFeed, runtime }) {
                             >
                                 Explore 22.0
                             </a>
-                            <Link
+                            <ApplicationLink
                                 className="release-button release-button--quiet"
-                                href={accountDemo.href}
-                                prefetch
+                                href={applicationDemo.href}
+                                prefetch={applicationDemo.inertia || undefined}
                             >
                                 Run the application
-                            </Link>
+                            </ApplicationLink>
                         </div>
 
                         <p className="release-note">

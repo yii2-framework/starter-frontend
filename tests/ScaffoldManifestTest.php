@@ -21,6 +21,7 @@ use function file_get_contents;
 use function is_array;
 use function json_decode;
 use function json_encode;
+use function preg_match;
 use function str_replace;
 use function str_starts_with;
 use function strlen;
@@ -88,6 +89,29 @@ final class ScaffoldManifestTest extends TestCase
         );
     }
 
+    public function testEveryLayerShipsOneConfigurationFileAndNoAccountPage(): void
+    {
+        $files = [];
+
+        foreach (array_keys(self::layers()) as $layer) {
+            foreach (self::manifest((string) $layer)->mappings as $mapping) {
+                if (preg_match('~^config/|/user/~i', $mapping->destination) === 1) {
+                    $files[$layer][] = $mapping->destination;
+                }
+            }
+        }
+
+        self::assertSame(
+            [
+                'bootstrap' => ['config/extensions/frontend.php'],
+                'inertia-react' => ['config/extensions/frontend.php'],
+                'inertia-vue' => ['config/extensions/frontend.php'],
+            ],
+            $files,
+            'The configuration of a layer must be one file, and the account pages belong to their extension.',
+        );
+    }
+
     #[DataProviderExternal(InertiaLayerProvider::class, 'names')]
     public function testInertiaLayerContributesItsRequirementsAndTheBuildScript(string $layer): void
     {
@@ -149,7 +173,7 @@ final class ScaffoldManifestTest extends TestCase
                 'append',
                 'replace',
                 'replace',
-                "layers/{$layer}/config/bootstrap/frontend.php",
+                "layers/{$layer}/config/extensions/frontend.php",
                 "layers/{$layer}/resources/views/app.php",
                 "layers/{$layer}/{$entrypoint}",
                 'layers/inertia/stubs/gitignore',
@@ -159,13 +183,13 @@ final class ScaffoldManifestTest extends TestCase
                 $modes['package.json'] ?? null,
                 $modes['.gitignore'] ?? null,
                 $modes['vite.config.js'] ?? null,
-                $modes['config/bootstrap/frontend.php'] ?? null,
-                $sources['config/bootstrap/frontend.php'] ?? null,
+                $modes['config/extensions/frontend.php'] ?? null,
+                $sources['config/extensions/frontend.php'] ?? null,
                 $sources['resources/views/app.php'] ?? null,
                 $sources[$entrypoint] ?? null,
                 $sources['.gitignore'] ?? null,
             ],
-            'The layer must extend the starter and ship its fragment, root view, entry point and merged files.',
+            'The layer must extend the starter and ship its configuration file, root view, entry point and merged files.',
         );
     }
 
@@ -220,7 +244,7 @@ final class ScaffoldManifestTest extends TestCase
         $prefix = self::root() . '/' . self::SHARED;
         $destinations = [];
 
-        foreach (['config', 'public', 'resources', 'src'] as $directory) {
+        foreach (['public', 'resources', 'src'] as $directory) {
             $files = new RecursiveIteratorIterator(
                 new RecursiveDirectoryIterator($prefix . $directory, RecursiveDirectoryIterator::SKIP_DOTS),
             );

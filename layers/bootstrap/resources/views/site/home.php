@@ -216,10 +216,9 @@ $discoverySetting = "/^\\s*'actionNamespace' => /";
             <article>
                 <h2>Run it locally</h2>
                 <p>Use PHP 8.3+ with <code>ext-zlib</code> and Composer. From this demo’s checkout, install the
-                    dependencies, prepare SQLite, and start PHP’s built-in web server. To serve the same application
+                    dependencies and start PHP’s built-in web server. To serve the same application
                     from a RoadRunner worker, follow <code>runtimes/roadrunner/README.md</code>.</p>
                 <pre class="commands"><code>composer install
-./yii migrate
 ./yii serve</code></pre>
                 <p class="links">
                     <?= Html::a('RoadRunner guide', $guide('extensions/road-runner/')) ?>

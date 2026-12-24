@@ -1,6 +1,7 @@
 import { Link, usePage } from "@inertiajs/react";
 import { useEffect, useState } from "react";
 
+import { csrfParam } from "../csrf";
 import { useTheme } from "../hooks/useTheme";
 import ThemeToggle from "./ThemeToggle";
 
@@ -10,17 +11,41 @@ const landingLinks = [
     { href: "/#demo", label: "Explore" },
 ];
 
-// the entry the guest is invited to follow first; the server decides which entries the visitor gets.
-const primaryRoute = "/user/signup";
+/**
+ * Renders a navigation entry. The account pages may be plain HTML pages of another module, which an Inertia visit shows
+ * in its error dialog, so their entries load the page in full.
+ */
+function NavigationLink({ account, ...props }) {
+    return account ? <a {...props} /> : <Link prefetch {...props} />;
+}
+
+/**
+ * Renders the sign-out button as a plain form, so the browser follows the answer to a page of any kind.
+ */
+function SignOutForm({ action, token, className }) {
+    return (
+        <form action={action} method="post" className="contents">
+            <input type="hidden" name={csrfParam()} value={token ?? ""} />
+            <button type="submit" className={className}>
+                Sign out
+            </button>
+        </form>
+    );
+}
 
 /**
  * Renders the main navigation: the sections of the home page, and the entries that `Navigation::items()` of the starter
- * gives the visitor in the `navigation` shared prop.
+ * gives the visitor in the `navigation` shared prop; `accountRoutes` tells which of them are account pages. A route no
+ * extension declares is `null`, and has no entry and no sign-out button.
  */
 export default function Navbar() {
     const { props, url } = usePage();
     const [open, setOpen] = useState(false);
     const { theme, toggleTheme } = useTheme();
+
+    const { accountRoutes } = props;
+    const accountPaths = Object.values(accountRoutes);
+    const canSignOut = !props.auth.isGuest && accountRoutes.logout !== null;
 
     const isActive = (href) =>
         url === href ||
@@ -92,36 +117,33 @@ export default function Navbar() {
                         <ThemeToggle theme={theme} onToggle={toggleTheme} />
 
                         {props.navigation.map((item) => (
-                            <Link
+                            <NavigationLink
                                 key={item.route}
                                 href={item.route}
-                                prefetch
+                                account={accountPaths.includes(item.route)}
                                 aria-current={
                                     isActive(item.route) ? "page" : undefined
                                 }
                                 className={
-                                    item.route === primaryRoute
+                                    item.route === accountRoutes.signup
                                         ? "site-nav__primary"
                                         : "site-nav__account"
                                 }
                             >
                                 {item.label}
-                            </Link>
+                            </NavigationLink>
                         ))}
-                        {!props.auth.isGuest && (
+                        {props.auth.user?.username && (
                             <span className="site-nav__link">
-                                {props.auth.user?.username}
+                                {props.auth.user.username}
                             </span>
                         )}
-                        {!props.auth.isGuest && (
-                            <Link
-                                href="/user/logout"
-                                method="post"
-                                as="button"
+                        {canSignOut && (
+                            <SignOutForm
+                                action={accountRoutes.logout}
+                                token={props.csrfToken}
                                 className="site-nav__primary"
-                            >
-                                Sign out
-                            </Link>
+                            />
                         )}
                     </div>
 
@@ -173,33 +195,29 @@ export default function Navbar() {
                             Upgrade guide
                         </a>
                         {props.navigation.map((item) => (
-                            <Link
+                            <NavigationLink
                                 key={item.route}
                                 href={item.route}
-                                prefetch
+                                account={accountPaths.includes(item.route)}
                                 aria-current={
                                     isActive(item.route) ? "page" : undefined
                                 }
                                 className={
-                                    item.route === primaryRoute
+                                    item.route === accountRoutes.signup
                                         ? "site-nav__mobile-primary"
                                         : undefined
                                 }
                                 onClick={closeMenu}
                             >
                                 {item.label}
-                            </Link>
+                            </NavigationLink>
                         ))}
-                        {!props.auth.isGuest && (
-                            <Link
-                                href="/user/logout"
-                                method="post"
-                                as="button"
+                        {canSignOut && (
+                            <SignOutForm
+                                action={accountRoutes.logout}
+                                token={props.csrfToken}
                                 className="site-nav__mobile-logout"
-                                onClick={closeMenu}
-                            >
-                                Sign out
-                            </Link>
+                            />
                         )}
                     </div>
                 )}

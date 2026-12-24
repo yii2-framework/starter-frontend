@@ -13,7 +13,6 @@ parameters:
         - lib
         - layers/bootstrap/config
         - layers/bootstrap/src
-        - layers/inertia/config
         - layers/inertia/src
         - layers/inertia-react/config
         - layers/inertia-vue/config

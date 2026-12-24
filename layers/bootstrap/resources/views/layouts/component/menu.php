@@ -13,6 +13,10 @@ use yii2\extensions\bootstrap6\NavBar;
  * @var yii\web\View $this view component instance.
  */
 $user = Yii::$app->user;
+$routes = Navigation::accountRoutes();
+
+// an identity needs no name: `IdentityInterface` declares only the ID and the session key.
+$username = $user->identity?->username ?? '';
 
 // the section links point to the home page anchors; `active` is pinned to `false` because the fragment is not part of
 // the route, so only a real page is marked current.
@@ -34,13 +38,21 @@ $items = [
     ],
 ];
 
-// the entries and their access rules come from the base application; the two account entries are drawn as buttons
-// beside the navigation instead.
-$accountRoutes = ['/user/signup', '/user/login'];
+// the entries and their access rules come from the base application, which leaves out an account entry no extension
+// declares; the sign-up and sign-in entries are drawn as buttons beside the navigation.
+$buttons = [];
 
 foreach (Navigation::items($user) as $item) {
-    if (!in_array($item['route'], $accountRoutes, true)) {
+    $class = match ($item['route']) {
+        $routes->signup => 'btn-outline site-signup',
+        $routes->login => 'site-login',
+        default => null,
+    };
+
+    if ($class === null) {
         $items[] = ['label' => $item['label'], 'url' => [$item['route']]];
+    } else {
+        $buttons[] = Html::a(Html::encode($item['label']), [$item['route']], ['class' => $class]);
     }
 }
 
@@ -92,13 +104,11 @@ $menu = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="cur
             <span class="theme-toggle-to-dark"><?= $moon ?><span><span class="visually-hidden">Switch to </span>Dark mode</span></span>
             <span class="theme-toggle-to-light"><?= $sun ?><span><span class="visually-hidden">Switch to </span>Light mode</span></span>
         </button>
-        <?php if (!Navigation::canLogout($user)): ?>
-            <?= Html::a('Sign up', ['/user/signup'], ['class' => 'btn-outline site-signup']) ?>
-            <?= Html::a('Login', ['/user/login'], ['class' => 'site-login']) ?>
-        <?php else: ?>
-            <?= Html::beginForm(['/user/logout'], 'post', ['class' => 'site-logout']) ?>
+        <?= implode("\n", $buttons) ?>
+        <?php if (Navigation::canLogout($user)): ?>
+            <?= Html::beginForm([$routes->logout], 'post', ['class' => 'site-logout']) ?>
             <?= Html::submitButton(
-                'Logout (' . Html::encode($user->identity?->username ?? '') . ')',
+                $username === '' ? 'Logout' : 'Logout (' . Html::encode($username) . ')',
                 ['class' => 'site-login'],
             ) ?>
             <?= Html::endForm() ?>
