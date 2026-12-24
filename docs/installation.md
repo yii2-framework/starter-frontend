@@ -157,12 +157,15 @@ This package was named `yii2-framework/starter-bootstrap` before it shipped laye
 `bootstrap` layer with:
 
 ```bash
-composer require yii2-framework/starter-frontend:^0.2
 vendor/bin/scaffold remove yii2-framework/starter-bootstrap --yes
+composer remove yii2-framework/starter-bootstrap --no-update
+composer require yii2-framework/starter:^0.2 yii2-framework/starter-frontend:^0.2
 vendor/bin/scaffold add yii2-framework/starter-frontend --layer=bootstrap --yes
-composer remove yii2-framework/starter-bootstrap
 composer update
 ```
+
+The old package requires the starter `^0.1`, so it leaves the requirements before Composer resolves `^0.2`. Then follow
+[Updating from 0.1](#updating-from-01) for the two `reapply` commands.
 
 The files of the old package become orphans for a moment, and the layer takes them back with the same content; the layer
 also adds `config/extensions/frontend.php` and the font entries of `package.json`. Edited files stay yours, as on any

@@ -15,7 +15,6 @@ use function basename;
 use function dirname;
 use function file_get_contents;
 use function glob;
-use function pathinfo;
 use function preg_match_all;
 use function sort;
 
@@ -30,16 +29,23 @@ final class InertiaViewRendererTest extends TestCase
     #[DataProviderExternal(InertiaLayerProvider::class, 'names')]
     public function testClientHasThePageOfEveryComponentAndNoOther(string $layer): void
     {
+        // the extension each client resolves its pages with.
+        $extension = $layer === 'inertia-react' ? 'jsx' : 'vue';
+        $expected = [];
         $pages = [];
 
+        foreach (InertiaViewRenderer::COMPONENTS as $component) {
+            $expected[] = "{$component}.{$extension}";
+        }
+
         foreach (self::files(dirname(__DIR__) . "/layers/{$layer}/resources/js/Pages/*/*.*") as $file) {
-            $pages[] = basename(dirname($file)) . '/' . pathinfo($file, PATHINFO_FILENAME);
+            $pages[] = basename(dirname($file)) . '/' . basename($file);
         }
 
         self::assertSame(
-            self::sorted(InertiaViewRenderer::COMPONENTS),
+            self::sorted($expected),
             self::sorted($pages),
-            'The pages of the client must be the mapped components.',
+            'The pages of the client must be the mapped components, in the file type the client resolves.',
         );
     }
 
