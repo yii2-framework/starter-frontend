@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace yii2\framework\starter\frontend\tests\support;
 
 use app\usecases\shared\view\InertiaViewRenderer;
-use Composer\Autoload\ClassLoader;
 use PHPUnit\Framework\Attributes\{DataProviderExternal, RunInSeparateProcess};
 use yii\debug\Module as DebugModule;
 use yii\helpers\ArrayHelper;
@@ -19,7 +18,11 @@ use function hash;
 use function is_array;
 use function json_decode;
 use function preg_match;
+use function spl_autoload_functions;
+use function spl_autoload_register;
+use function spl_autoload_unregister;
 use function str_contains;
+use function str_starts_with;
 
 /**
  * Functional tests for an Inertia layer: the actions of the starter render their views through
@@ -293,10 +296,17 @@ abstract class InertiaPagesTestCase extends InertiaTestCase
     #[RunInSeparateProcess]
     public function testProjectWithoutTheDebuggerPackageGetsNoDebuggerOptions(): void
     {
-        // the package is a development requirement here: take its classes out of the autoloader of this process.
-        foreach (ClassLoader::getRegisteredLoaders() as $loader) {
-            $loader->setPsr4('PHPForge\\Debug\\', []);
-            $loader->setPsr4('yii\\debug\\', []);
+        // the package is a development requirement here: no autoloader of this process finds its classes, whether
+        // Composer maps them by prefix or, optimized, by class.
+        foreach (spl_autoload_functions() as $loader) {
+            spl_autoload_unregister($loader);
+            spl_autoload_register(
+                static function (string $class) use ($loader): void {
+                    if (!str_starts_with($class, 'PHPForge\\Debug\\') && !str_starts_with($class, 'yii\\debug\\')) {
+                        $loader($class);
+                    }
+                },
+            );
         }
 
         $installed = class_exists(DebugModule::class);
